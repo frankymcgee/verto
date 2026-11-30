@@ -454,15 +454,15 @@
           <tbody v-show="showEmployeeBody">
             <tr v-for="employee in visibleEmployees" :key="employee.name" class="year-employee-row">
               <td
-                class="year-left-col year-employee-name-cell border-b border-r bg-white"
+                class="group year-left-col year-employee-name-cell cursor-pointer border-b border-r bg-white"
+                @click="clearHoverCard(); profileEmployee = { name: employee.name, label: employeeDisplayName(employee) }"
                 :style="{ boxShadow: `inset 4px 0 0 ${employeeAccentColor(employee)}` }"
                 @mouseenter="showEmployeeNameHover(employee, $event)"
                 @mousemove="moveHoverCard"
                 @mouseleave="() => scheduleClearHoverCard()"
               >
                 <div class="px-2 leading-tight">
-                  <button type="button" class="block max-w-full truncate text-left underline-offset-2 hover:underline text-xs-semibold text-gray-800"
-                    @click.stop="profileEmployee = { name: employee.name, label: employeeDisplayName(employee) }">
+                  <button type="button" class="block max-w-full truncate text-left text-xs-semibold text-gray-800 underline-offset-2 group-hover:underline">
                     {{ employeeDisplayName(employee) }}
                   </button>
                   <div class="truncate text-[10px] text-gray-500" :title="employeeSubline(employee)">

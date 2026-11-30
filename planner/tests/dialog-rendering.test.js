@@ -59,10 +59,34 @@ async function open(component = YearViewTable) {
 }
 
 describe('Planner dialog rendering', () => {
+  it('keeps the customer label stable when link results change', async () => {
+    const calls = vi.fn()
+    setConfig('resourceFetcher', async ({ params }) => {
+      calls(params.txt)
+      return params.txt ? [] : [
+        { value: 'MSS', description: 'MSS, Contractor' },
+        { value: 'CUST-1', description: 'Customer North' },
+      ]
+    })
+    wrapper = mount(Link, { attachTo: document.body, props: { doctype: 'Customer', modelValue: 'MSS' } })
+    await settle()
+    const input = wrapper.get('input')
+    expect(input.element.value).toBe('MSS')
+    await wrapper.setProps({ modelValue: 'CUST-1' })
+    await settle()
+    expect(input.element.value).toBe('Customer North : CUST-1')
+
+    const combobox = wrapper.findComponent({ name: 'Combobox' })
+    combobox.vm.$emit('update:query', 'Another customer')
+    await vi.waitFor(() => expect(calls).toHaveBeenCalledWith('Another customer'))
+    await settle()
+    expect(input.element.value).toBe('Customer North : CUST-1')
+  })
+
   it.each([YearViewTable, MonthViewTable])('opens the employee profile from the roster and checks customer readiness', async (table) => {
     await open(table)
-    const nameButton = wrapper.findAll('button').find(button => button.text() === 'Alex')
-    await nameButton.trigger('click')
+    const employeeCell = wrapper.findAll('td').find(cell => cell.findAll('button').some(button => button.text() === 'Alex'))
+    await employeeCell.trigger('click')
     await settle()
     const dialog = wrapper.findComponent(EmployeeProfileDialog)
     expect(dialog.exists()).toBe(true)

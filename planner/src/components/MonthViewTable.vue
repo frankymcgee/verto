@@ -39,7 +39,8 @@
               !employeeSearch?.length ||
               employeeSearch?.includes(employee?.name)
             "
-            class="px-2 py-7 z-[5]"
+            class="group cursor-pointer px-2 py-7 z-[5]"
+            @click="profileEmployee = { name: employee.name, label: employee.employee_name }"
             :style="{ boxShadow: `inset 4px 0 0 ${employeeAccentColor(employee)}` }"
             :class="{ 'border-t': rowIdx }"
           >
@@ -50,10 +51,9 @@
                 size="2xl"
               />
               <div class="flex flex-col ml-2 my-0.5 truncate">
-                <button type="button" class="block max-w-full truncate text-left underline-offset-2 hover:underline text-base-medium"
-                    @click.stop="profileEmployee = { name: employee.name, label: employee.employee_name }">
-                    {{ employee.employee_name }}
-                  </button>
+                <button type="button" class="block max-w-full truncate text-left text-base-medium underline-offset-2 group-hover:underline">
+                  {{ employee.employee_name }}
+                </button>
                 <div class="mt-auto text-xs text-gray-500 truncate">
                   {{ employee.designation }}
                 </div>

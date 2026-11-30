@@ -157,7 +157,7 @@ role/document permissions. CI runs the relevant suites before merge.
    upload a certificate or other PDF/image evidence for their induction.
    Authorised reviewers verify the submission on the Employee record using
    the existing qualification review workflow.
-5. In the monthly or annual Planner, select an employee name, open
+5. In the monthly or annual Planner, click the employee’s roster cell, open
    **Mobilisation**, and choose the customer, site, and date credentials must
    remain valid through. The check combines customer-wide and selected-site
    requirements. Review each missing, expired, rejected, or pending credential
