@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { createRouter, createMemoryHistory } from 'vue-router'
-import { Combobox, setConfig } from 'frappe-ui'
+import { Combobox, Dropdown, setConfig } from 'frappe-ui'
 
 const wire = vi.hoisted(() => ({ send: vi.fn(), socket: null }))
 vi.mock('frappe-ui', async original => ({ ...await original(), frappeRequest: (...args) => wire.send(...args) }))
@@ -20,6 +20,7 @@ vi.mock('socket.io-client', () => ({ Manager: class {
     return socket
   }
 } }))
+import NavBar from '../src/components/NavBar.vue'
 import Home from '../src/views/Home.vue'
 import Header from '../src/components/MonthViewHeader.vue'
 import ShiftDialog from '../src/components/ShiftAssignmentDialog.vue'
@@ -30,7 +31,7 @@ vi.mock('../src/utils', async original => ({ ...await original(), raiseToast: vi
 
 let wrapper, defaultView, deniedProjects
 const bootstrapData = () => ({
-  user: { name: 'alex@example.com', full_name: 'Alex', roles: [] },
+  user: { name: 'alex@example.com', full_name: 'Alex', roles: [], theme_preference: 'Dark' },
   settings: { planner_view_default: defaultView }, apps: [], projects: [], errors: {},
   default_company: 'MSS',
   references: { company: [{ name: 'MSS' }, { name: 'DG' }],
@@ -47,6 +48,7 @@ beforeEach(async () => {
   Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
   Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
   wire.send.mockReset().mockImplementation(async ({ url, params }) => {
+    if (url.endsWith('switch_theme')) return undefined
     if (url.endsWith('get_bootstrap')) {
       const data = bootstrapData()
       if (!params?.sections) return data
@@ -78,6 +80,24 @@ async function open(view) {
   wrapper = mount(Home, { attachTo: document.body, global: { plugins: [router] } })
   await settle(); await settle()
 }
+
+describe('Planner theme', () => {
+  it('applies the Desk preference from bootstrap and saves the account menu selection', async () => {
+    await open('Month')
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    const accountMenu = wrapper.getComponent(NavBar).findAllComponents(Dropdown)
+      .find(dropdown => dropdown.props('options')?.some(option => option.group === 'Theme'))
+    const themeOptions = accountMenu.props('options').find(option => option.group === 'Theme').options
+    expect(themeOptions.map(option => option.label)).toEqual(['Light', 'Dark', 'Automatic'])
+    expect(themeOptions.find(option => option.label === 'Dark').selected).toBe(true)
+    await themeOptions.find(option => option.label === 'Automatic').onClick()
+    expect(wire.send).toHaveBeenLastCalledWith({
+      url: 'frappe.core.doctype.user.user.switch_theme', method: 'POST', params: { theme: 'Automatic' },
+    })
+    expect(document.documentElement.dataset.themeMode).toBe('automatic')
+    expect(localStorage.getItem('verto:user-theme:alex@example.com')).toBe('Automatic')
+  })
+})
 
 describe('Planner HTTP request budget', () => {
   it.each(['Month', 'Annual'])('loads %s using one bootstrap and one data request, including closed dialogs', async view => {

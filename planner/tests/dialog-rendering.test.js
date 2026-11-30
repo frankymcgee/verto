@@ -30,8 +30,8 @@ beforeEach(() => {
       profileCalls(params)
       return {
         profile: { name: params.employee, designation: 'Supervisor' },
-        records: [],
-        readiness: params.customer ? { status: 'Action required', date: '2026-11-30', requirements: [] } : null,
+        records: [{ name: 'CRED-1', credential: 'First Aid', verification: 'Verified', validity: 'Expiring Soon' }],
+        readiness: params.customer ? { status: 'Action required', date: '2026-11-30', requirements: [{ name: 'R1', credential: 'Customer induction', status: 'Pending Verification' }] } : null,
       }
     }
     if (url.endsWith('search_link')) return []
@@ -91,6 +91,11 @@ describe('Planner dialog rendering', () => {
     const dialog = wrapper.findComponent(EmployeeProfileDialog)
     expect(dialog.exists()).toBe(true)
     expect(document.querySelector('[role="dialog"]').textContent).toContain('Supervisor')
+    const credentialsTab = [...document.querySelectorAll('[role="tab"]')].find(button => button.textContent.trim() === 'Credentials')
+    credentialsTab.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }))
+    await settle()
+    expect(document.querySelector('[role="dialog"] .bg-surface-green-1').textContent).toBe('Verified')
+    expect(document.querySelector('[role="dialog"] .bg-surface-amber-1').textContent).toBe('Expiring Soon')
     const tab = document.querySelector('[role="tab"][data-value="mobilisation"]')
       || [...document.querySelectorAll('[role="tab"]')].find(button => button.textContent.trim() === 'Mobilisation')
     tab.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }))
@@ -101,7 +106,8 @@ describe('Planner dialog rendering', () => {
     document.querySelector('[role="dialog"] form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
     await settle()
     expect(profileCalls).toHaveBeenLastCalledWith({ employee: 'EMP-DIALOG', customer: 'MSS' })
-    expect(document.querySelector('[role="dialog"]').textContent).toContain('Action required')
+    expect(document.querySelector('[role="dialog"] .bg-surface-red-1').textContent).toBe('Action required')
+    expect(document.querySelector('[role="dialog"] .bg-surface-amber-1').textContent).toBe('Pending Verification')
     customerLink.vm.$emit('update:modelValue', '')
   })
 

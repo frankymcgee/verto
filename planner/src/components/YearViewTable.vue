@@ -3324,23 +3324,23 @@ const profileEmployee = ref<{ name: string; label: string } | null>(null);
   gap: 5px;
   min-height: 26px;
   border-radius: 6px;
-  border: 1px solid rgb(209 213 219);
-  background: rgb(255 255 255);
+  border: 1px solid var(--planner-strong-line, rgb(209 213 219));
+  background: var(--planner-base, rgb(255 255 255));
   padding: 4px 9px;
-  color: rgb(55 65 81);
+  color: var(--planner-text, rgb(55 65 81));
   font-size: 11px;
   font-weight: 600;
   line-height: 1;
 }
 
 .year-section-toggle:hover {
-  background: rgb(249 250 251);
+  background: var(--planner-subtle, rgb(249 250 251));
 }
 
 .year-section-toggle-inactive {
-  border-color: rgb(229 231 235);
-  background: rgb(249 250 251);
-  color: rgb(107 114 128);
+  border-color: var(--planner-line, rgb(229 231 235));
+  background: var(--planner-subtle, rgb(249 250 251));
+  color: var(--planner-muted, rgb(107 114 128));
 }
 
 .year-section-toggle-icon {
@@ -3370,10 +3370,10 @@ const profileEmployee = ref<{ name: string; label: string } | null>(null);
   gap: 4px;
   min-height: 22px;
   border-radius: 6px;
-  border: 1px solid rgb(209 213 219);
-  background: rgb(255 255 255);
+  border: 1px solid var(--planner-strong-line, rgb(209 213 219));
+  background: var(--planner-base, rgb(255 255 255));
   padding: 3px 5px;
-  color: rgb(55 65 81);
+  color: var(--planner-text, rgb(55 65 81));
   font-size: 10px;
   font-weight: 700;
   line-height: 1;
@@ -3382,7 +3382,7 @@ const profileEmployee = ref<{ name: string; label: string } | null>(null);
 }
 
 .year-project-birds-eye-toggle:hover {
-  background: rgb(249 250 251);
+  background: var(--planner-subtle, rgb(249 250 251));
 }
 
 .year-project-birds-eye-toggle-active {
@@ -3407,8 +3407,8 @@ const profileEmployee = ref<{ name: string; label: string } | null>(null);
   cursor: row-resize;
   user-select: none;
   touch-action: none;
-  border-top: 1px solid rgb(229 231 235);
-  background: linear-gradient(180deg, rgb(249 250 251), rgb(255 255 255));
+  border-top: 1px solid var(--planner-line, rgb(229 231 235));
+  background: linear-gradient(180deg, var(--planner-subtle, rgb(249 250 251)), var(--planner-base, rgb(255 255 255)));
 }
 
 .year-table-resizer:hover,
@@ -3420,7 +3420,7 @@ const profileEmployee = ref<{ name: string; label: string } | null>(null);
   height: 1px;
   min-width: 0;
   flex: 1;
-  background: rgb(209 213 219);
+  background: var(--planner-strong-line, rgb(209 213 219));
 }
 
 .year-table-resizer-handle {
@@ -3430,9 +3430,9 @@ const profileEmployee = ref<{ name: string; label: string } | null>(null);
   width: 28px;
   height: 14px;
   border-radius: 9999px;
-  color: rgb(107 114 128);
-  background: rgb(255 255 255);
-  box-shadow: inset 0 0 0 1px rgb(209 213 219);
+  color: var(--planner-muted, rgb(107 114 128));
+  background: var(--planner-base, rgb(255 255 255));
+  box-shadow: inset 0 0 0 1px var(--planner-strong-line, rgb(209 213 219));
 }
 
 .year-table-resizer:hover .year-table-resizer-handle,
@@ -3509,7 +3509,7 @@ const profileEmployee = ref<{ name: string; label: string } | null>(null);
   position: sticky;
   left: 0;
   z-index: 10;
-  background-color: rgb(255 255 255);
+  background-color: var(--planner-base, rgb(255 255 255));
 }
 
 .year-left-header {
@@ -3632,7 +3632,7 @@ const profileEmployee = ref<{ name: string; label: string } | null>(null);
 }
 
 .year-timesheet-status-marker-excluded {
-  border-top-color: rgb(107 114 128);
+  border-top-color: var(--planner-muted, rgb(107 114 128));
 }
 
 .year-employee-shift-cell {
@@ -3762,7 +3762,7 @@ const profileEmployee = ref<{ name: string; label: string } | null>(null);
 }
 
 .year-project-empty-cell {
-  background: rgb(249 250 251);
+  background: var(--planner-subtle, rgb(249 250 251));
 }
 
 .year-project-birds-eye-scroller {
@@ -3953,7 +3953,7 @@ const profileEmployee = ref<{ name: string; label: string } | null>(null);
 .year-project-span-name {
   min-width: 0;
   max-width: 100%;
-  color: var(--year-project-span-text, rgb(31 41 55));
+  color: var(--year-project-span-text, var(--planner-text, rgb(31 41 55)));
   font-size: 10px;
   font-weight: 700;
   line-height: 1.05;
@@ -3961,7 +3961,7 @@ const profileEmployee = ref<{ name: string; label: string } | null>(null);
 
 .year-project-span-date {
   min-width: max-content;
-  color: var(--year-project-span-muted, rgb(107 114 128));
+  color: var(--year-project-span-muted, var(--planner-muted, rgb(107 114 128)));
   font-size: 10px;
   font-weight: 500;
   line-height: 1;
@@ -4001,7 +4001,7 @@ const profileEmployee = ref<{ name: string; label: string } | null>(null);
 
 .year-project-request-count {
   min-width: max-content;
-  color: var(--year-project-span-muted, rgb(55 65 81));
+  color: var(--year-project-span-muted, var(--planner-text, rgb(55 65 81)));
   font-size: 10px;
   font-weight: 700;
   line-height: 1;
@@ -4020,7 +4020,7 @@ const profileEmployee = ref<{ name: string; label: string } | null>(null);
 }
 
 .year-employee-name-cell:hover {
-  background: #f9fafb;
+  background: var(--planner-subtle, #f9fafb);
 }
 
 .year-cell:hover {
@@ -4070,7 +4070,7 @@ const profileEmployee = ref<{ name: string; label: string } | null>(null);
 
 .year-employee-legend-title {
   margin-top: 1px;
-  color: rgb(107 114 128);
+  color: var(--planner-muted, rgb(107 114 128));
   font-size: 9px;
   font-weight: 600;
   line-height: 1;
@@ -4088,7 +4088,7 @@ const profileEmployee = ref<{ name: string; label: string } | null>(null);
   gap: 4px;
   min-width: 0;
   overflow: hidden;
-  color: rgb(107 114 128);
+  color: var(--planner-muted, rgb(107 114 128));
   font-size: 9px;
   line-height: 1.05;
   white-space: nowrap;
@@ -4146,7 +4146,7 @@ const profileEmployee = ref<{ name: string; label: string } | null>(null);
 }
 
 .year-employee-legend-hours-excluded {
-  border-top-color: rgb(107 114 128);
+  border-top-color: var(--planner-muted, rgb(107 114 128));
 }
 
 .year-employee-legend-hours-discrepancy {
@@ -4159,7 +4159,7 @@ const profileEmployee = ref<{ name: string; label: string } | null>(null);
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  color: rgb(75 85 99);
+  color: var(--planner-muted, rgb(75 85 99));
   font-size: 10px;
   font-weight: 600;
   line-height: 1;
@@ -4168,9 +4168,9 @@ const profileEmployee = ref<{ name: string; label: string } | null>(null);
 .year-project-filter-toggle {
   display: inline-flex;
   overflow: hidden;
-  border: 1px solid rgb(209 213 219);
+  border: 1px solid var(--planner-strong-line, rgb(209 213 219));
   border-radius: 9999px;
-  background: rgb(249 250 251);
+  background: var(--planner-subtle, rgb(249 250 251));
 }
 
 .year-project-filter-option {
@@ -4178,23 +4178,23 @@ const profileEmployee = ref<{ name: string; label: string } | null>(null);
   border: 0;
   background: transparent;
   padding: 3px 7px;
-  color: rgb(107 114 128);
+  color: var(--planner-muted, rgb(107 114 128));
   font-size: 9px;
   font-weight: 700;
   line-height: 1;
 }
 
 .year-project-filter-option:hover {
-  background: rgb(243 244 246);
+  background: var(--planner-raised, rgb(243 244 246));
 }
 
 .year-project-filter-option-active {
-  background: rgb(31 41 55);
+  background: var(--planner-text, rgb(31 41 55));
   color: white;
 }
 
 .year-project-filter-option-active:hover {
-  background: rgb(31 41 55);
+  background: var(--planner-text, rgb(31 41 55));
 }
 
 .year-project-legend-header {
@@ -4227,7 +4227,7 @@ const profileEmployee = ref<{ name: string; label: string } | null>(null);
   gap: 4px;
   min-width: 0;
   overflow: hidden;
-  color: rgb(107 114 128);
+  color: var(--planner-muted, rgb(107 114 128));
   font-size: 9px;
   line-height: 1.05;
   white-space: nowrap;

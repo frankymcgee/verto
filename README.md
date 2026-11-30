@@ -46,6 +46,9 @@ compatibility target.
   editing, leave indicators, live collaboration and project-aware task dates.
 - Click an employee name in the monthly or annual Planner to open their profile
   and check verified inductions and qualifications for a customer, site and date.
+  Credential and mobilisation badges use the mobile status colours.
+- Planner's account menu offers Light, Dark and Automatic themes, shared with
+  Verto Mobile and Desk.
 - Generic task setup and appending task groups to existing projects; linked task
   visibility, project tools, handovers, Gameplan, folders and Raven channels.
 - Separate completed/cancelled filters, cancelled-project shading and permission

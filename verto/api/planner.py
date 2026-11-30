@@ -38,6 +38,7 @@ def get_current_user_info():
 		"first_name": user.first_name,
 		"full_name": user.full_name,
 		"user_image": user.user_image,
+		"theme_preference": user.desk_theme,
 		"roles": frappe.get_roles(frappe.session.user),
 	}
 
