@@ -26,6 +26,7 @@
 | Area | Main locations and responsibilities |
 | --- | --- |
 | Mobile PWA | `frontend/src/`: native project/tasks, Gantt/maps, forms, profile, notifications, chat, QR scanning, themes and app update handling |
+| Employee qualifications | `verto/api/mobile/qualifications.py`, `verto/api/qualifications.py`, Employee Qualification Item and My Profile: own-employee submissions, private evidence, renewal status and authorised verification |
 | Mobile form saves | `frontend/src/pages/NewDocument.vue`, `EditDocument.vue`, `components/mobile-fields/`: schema visibility, ratings/time controls, row + parent persistence and daily hours confirmation |
 | Offline sync | `frontend/src/pwa/`, `frontend/src/verto-sw.ts`, `verto/api/mobile/offline.py`: durable queue, document receipts, attachment retries/progress and reconnection safety |
 | Shared photo markup | `frontend/src/components/PhotoAnnotationEditor.vue`, `frontend/src/lib/photoAnnotation.ts`: shared with investigations; preserve original evidence |
@@ -48,6 +49,13 @@ feature requests or abandoned approaches as implemented functionality.
 - Authenticate server endpoints and enforce normal role, list and document
   permissions. Navigation visibility is a convenience, never authorization.
   Avoid `get_all` or permission bypasses in user-facing review/AI source APIs.
+- Qualification self-service resolves the Employee from the session user and
+  accepts only an explicit append-only field set. Mobile submissions remain
+  Pending Verification, including submissions from staff with review roles.
+  Enforce verification permissions in the shared Employee hook for every save
+  path. Preserve verification audit fields and the existing current certificate
+  until an authorised reviewer verifies its renewal. Keep evidence private and
+  validate its uploader and attachment scope before linking or downloading it.
 - The exceptions queue is a live, read-only reconciliation. Keep signing in the
   existing internal approval flow. Do not infer missing hours from truncated or
   unavailable sources; show check coverage and refuse incomplete oversized checks.

@@ -96,6 +96,8 @@ function isAuthFailure(response: Response, data: any) {
 }
 
 function isNetworkFailure(error: unknown) {
+  // A received API rejection is definitive even when its message mentions a network.
+  if (typeof (error as any)?.status === 'number') return false
   return error instanceof TypeError ||
     String((error as any)?.message || '').toLowerCase().includes('network') ||
     String((error as any)?.message || '').toLowerCase().includes('failed to fetch')
@@ -121,7 +123,7 @@ async function ensureOfflineActorForWrite() {
     })
     if (isAuthFailure(response, data)) {
       redirectToLogin()
-      throw new Error('Login required')
+      throw Object.assign(new Error('Login required'), { status: response.status })
     }
 
     if (!response.ok) {
@@ -558,7 +560,9 @@ async function performApiRequest<T>(url: string, options: RequestInit): Promise<
 
     // Interactive cached reads should fail over promptly. AI tools, document
     // generation and file uploads can legitimately take considerably longer.
-    const timeoutMs = url.startsWith('/api/method/upload_file') ? 600_000
+    const isFileUpload = url.startsWith('/api/method/upload_file')
+      || url.split('?')[0] === '/api/method/verto.api.mobile.qualifications.upload_qualification_evidence'
+    const timeoutMs = isFileUpload ? 600_000
       : url.includes('get_offline_bootstrap') ? 120_000
       : cacheableRead || isProcessFieldChange(url) || isPrefillRequest(url) ? 15_000 : 120_000
     const { response, data } = await fetchServerJson(url, {
@@ -569,13 +573,13 @@ async function performApiRequest<T>(url: string, options: RequestInit): Promise<
 
     if (isAuthFailure(response, data)) {
       redirectToLogin()
-      throw new Error('Login required')
+      throw Object.assign(new Error('Login required'), { status: response.status })
     }
 
     if (!response.ok) {
-      throw new Error(
+      throw Object.assign(new Error(
         extractErrorMessage(data, `Request failed with status ${response.status}`)
-      )
+      ), { status: response.status })
     }
 
     const result = data as T

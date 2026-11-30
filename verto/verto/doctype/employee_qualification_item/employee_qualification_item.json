@@ -19,7 +19,9 @@
   "verified_by",
   "verified_on",
   "is_current",
-  "notes"
+  "notes",
+  "renewal_of",
+  "mobile_request_id"
  ],
  "fields": [
   {
@@ -109,6 +111,22 @@
    "fieldname": "notes",
    "fieldtype": "Small Text",
    "label": "Notes"
+  },
+  {
+   "fieldname": "renewal_of",
+   "fieldtype": "Data",
+   "label": "Renewal of Record",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "The previous record stays current until an authorised reviewer verifies this renewal."
+  },
+  {
+   "fieldname": "mobile_request_id",
+   "fieldtype": "Data",
+   "label": "Mobile Submission ID",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
   }
  ],
  "grid_page_length": 50,

@@ -4,9 +4,27 @@ export function isFormPath(path: string) {
   return /\/(?:new|edit|voice-jha|jha)\//.test(path)
 }
 
-// Seed from the address before the router resolves a directly opened form.
-export const formOpen = ref(typeof window !== 'undefined' && isFormPath(window.location.pathname))
+// Route editors and embedded editors both defer app updates and reconnect work.
+let routeFormOpen = typeof window !== 'undefined' && isFormPath(window.location.pathname)
+const embeddedEditors = new Set<symbol>()
+export const formOpen = ref(routeFormOpen)
+
+function updateFormActivity() {
+  formOpen.value = routeFormOpen || embeddedEditors.size > 0
+}
 
 export function setFormPath(path: string) {
-  formOpen.value = isFormPath(path)
+  routeFormOpen = isFormPath(path)
+  updateFormActivity()
+}
+
+/** Keep an embedded editor safe until it saves, closes, or unmounts. */
+export function acquireFormActivity() {
+  const editor = Symbol('embedded-editor')
+  embeddedEditors.add(editor)
+  updateFormActivity()
+  return () => {
+    embeddedEditors.delete(editor)
+    updateFormActivity()
+  }
 }

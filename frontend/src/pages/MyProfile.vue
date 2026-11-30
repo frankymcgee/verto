@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { Button } from 'frappe-ui'
+import { Button, Tabs, TabList, TabTrigger } from 'frappe-ui'
+import { TabsContent } from 'reka-ui'
 import { apiRequest } from '../lib/api'
 import { useMobileBoot } from '../lib/mobileBoot'
+import MyQualifications from '../components/MyQualifications.vue'
 
 type Profile = {
   user: { full_name?: string; email?: string; mobile_no?: string; phone?: string }
@@ -21,6 +23,9 @@ const profile = ref<Profile | null>(null)
 const loading = ref(true)
 const error = ref('')
 const imageFailed = ref(false)
+const activeTab = ref('profile')
+const qualificationsVisited = ref(false)
+watch(activeTab, tab => { if (tab === 'qualifications') qualificationsVisited.value = true })
 const fullName = computed(() => profile.value?.employee?.employee_name || profile.value?.user.full_name || userFullname.value)
 const initials = computed(() => fullName.value.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join('').toUpperCase() || 'U')
 
@@ -78,11 +83,9 @@ onMounted(loadProfile)
       <h1 class="text-xl-semibold text-ink-gray-9">My profile</h1>
       <Button variant="subtle" @click="router.push('/')">Home</Button>
     </div>
-    <p class="text-sm text-ink-gray-6">View your account and employee information. Contact your administrator if any details need updating.</p>
-
     <p v-if="loading" role="status" class="py-6 text-sm text-ink-gray-6">Loading your profile…</p>
     <div v-else-if="error" class="space-y-3 rounded-7 border border-outline-gray-1 bg-surface-base p-4">
-      <p role="alert" class="text-sm text-ink-red-4">{{ error }}</p>
+      <p role="alert" class="text-sm text-ink-red-7">{{ error }}</p>
       <Button variant="subtle" @click="loadProfile">Try again</Button>
     </div>
     <template v-else-if="profile">
@@ -97,16 +100,30 @@ onMounted(loadProfile)
         </div>
       </div>
 
-      <div v-for="section in sections" :key="section.title" class="overflow-hidden rounded-7 border border-outline-gray-1 bg-surface-base">
-        <h2 class="border-b border-outline-gray-1 px-4 py-3 text-base-semibold text-ink-gray-9">{{ section.title }}</h2>
-        <dl class="divide-y divide-outline-gray-1 px-4">
-          <div v-for="[label, value] in section.rows" :key="label" class="grid gap-1 py-3 sm:grid-cols-2 sm:gap-4">
-            <dt class="text-sm text-ink-gray-6">{{ label }}</dt>
-            <dd class="min-w-0 whitespace-pre-wrap break-words text-sm-medium text-ink-gray-9">{{ value || 'Not set' }}</dd>
+      <Tabs v-model="activeTab" class="min-w-0">
+        <TabList aria-label="My profile sections" class="mb-4">
+          <TabTrigger value="profile" label="Profile" />
+          <TabTrigger value="qualifications" label="Qualifications & competencies" />
+        </TabList>
+        <!-- Keeping visited panels mounted preserves an unfinished submission on tab changes. -->
+        <TabsContent value="profile" force-mount v-show="activeTab === 'profile'" class="space-y-4">
+          <p class="text-sm text-ink-gray-6">View your account and employee information. Contact your administrator if any details need updating.</p>
+          <div v-for="section in sections" :key="section.title" class="overflow-hidden rounded-7 border border-outline-gray-1 bg-surface-base">
+            <h2 class="border-b border-outline-gray-1 px-4 py-3 text-base-semibold text-ink-gray-9">{{ section.title }}</h2>
+            <dl class="divide-y divide-outline-gray-1 px-4">
+              <div v-for="[label, value] in section.rows" :key="label" class="grid gap-1 py-3 sm:grid-cols-2 sm:gap-4">
+                <dt class="text-sm text-ink-gray-6">{{ label }}</dt>
+                <dd class="min-w-0 whitespace-pre-wrap break-words text-sm-medium text-ink-gray-9">{{ value || 'Not set' }}</dd>
+              </div>
+            </dl>
           </div>
-        </dl>
-      </div>
-      <p v-if="!profile.employee" class="rounded-7 border border-outline-gray-1 bg-surface-base p-4 text-sm text-ink-gray-6">No employee record is linked to your account.</p>
+          <p v-if="!profile.employee" class="rounded-7 border border-outline-gray-1 bg-surface-base p-4 text-sm text-ink-gray-6">No employee record is linked to your account.</p>
+        </TabsContent>
+        <TabsContent value="qualifications" force-mount v-show="activeTab === 'qualifications'">
+          <MyQualifications v-if="qualificationsVisited && profile.employee" />
+          <p v-else-if="!profile.employee" class="rounded-7 border border-outline-gray-1 bg-surface-base p-4 text-sm text-ink-gray-6">No employee record is linked to your account. Contact your administrator to link your profile before adding qualifications or competencies.</p>
+        </TabsContent>
+      </Tabs>
     </template>
   </section>
 </template>

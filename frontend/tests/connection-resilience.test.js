@@ -30,6 +30,17 @@ beforeEach(async () => {
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 
 describe('Weak signals and captive Wi-Fi', () => {
+  it.each([403, 417, 422])('preserves a received HTTP %s rejection for callers to distinguish from a lost acknowledgement', async status => {
+    fetch.mockResolvedValueOnce(new Response(JSON.stringify({ message: 'Correct the network certificate number.' }), { status }))
+    const body = new FormData()
+    body.append('request_id', 'qualification-submission-id')
+    await expect(apiRequest('/api/method/verto.api.mobile.qualifications.submit_qualification', {
+      method: 'POST', body, cache: 'no-store',
+    })).rejects.toMatchObject({ message: 'Correct the network certificate number.', status })
+    expect(connection.serverReachable.value).toBe(true)
+    expect(fetch).toHaveBeenCalledOnce()
+  })
+
   it('keeps live safety checks unavailable when a portal blocks the server', async () => {
     fetch.mockResolvedValueOnce(new Response('<html>Wi-Fi login</html>', { headers: { 'Content-Type': 'text/html' } }))
     await expect(apiRequest('/api/method/verto.api.mobile.voice_jha_workpack.check_jha_revision', { cache: 'no-store' }))

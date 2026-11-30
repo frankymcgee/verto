@@ -99,7 +99,9 @@ jobs:
           python3 -m unittest discover -s ../tests -p 'test_mobile_theme.py'
           python3 -m unittest discover -s ../tests -p 'test_handover_draft.py'
           python3 -m unittest discover -s ../tests -p 'test_timesheet_exceptions.py'
+          yarn test:ui tests/my-profile.test.js tests/my-qualifications.test.js
           python3 -m unittest discover -s ../tests -p 'test_mobile_profile.py'
+          python3 -m unittest discover -s ../tests -p 'test_mobile_qualifications.py'
 
   browser-ui:
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
@@ -145,6 +147,7 @@ jobs:
           python frontend/tests/timesheets.e2e.py
           python frontend/tests/sync-status.e2e.py
           python frontend/tests/submission-checklist.e2e.py
+          python frontend/tests/qualifications.e2e.py
       - name: Verify HTML security and dependency compatibility
         run: |
           node --test tests/dependency-compatibility.test.mjs
