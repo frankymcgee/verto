@@ -7,13 +7,13 @@ import frappe
 @frappe.whitelist()
 def verto_get_coords(doctype, filters, type):
 	"""Get a geojson dict representing a doctype."""
-	filters_sql = verto_get_coords_conditions(doctype, filters)[4:]
+	filters = _get_map_filters(doctype, filters)
 
 	coords = None
 	if type == "location_field":
-		coords = verto_return_location(doctype, filters_sql)
+		coords = verto_return_location(doctype, filters)
 	elif type == "coordinates":
-		coords = verto_return_coordinates(doctype, filters_sql)
+		coords = verto_return_coordinates(doctype, filters)
 
 	return verto_convert_to_geojson(type, coords)
 
@@ -64,44 +64,49 @@ def verto_create_gps_markers(coords):
 	return geojson_dict
 
 
-def verto_return_location(doctype, filters_sql):
+def verto_return_location(doctype, filters):
 	"""Get name and location fields for Doctype."""
-	if filters_sql:
-		try:
-			coords = frappe.db.sql(
-				f"""SELECT name, subject, project_scope_name, responsible_contractor, parent_task_name, location FROM `tab{doctype}`  WHERE {filters_sql}""", as_dict=True
-			)
-		except frappe.db.InternalError:
-			frappe.msgprint(frappe._("This Doctype does not contain location fields"), raise_exception=True)
-			return
-	else:
-		coords = frappe.get_all(doctype, fields=["name","subject", "project_scope_name", "location", "responsible_contractor", "parent_task_name"])
-	return coords
+	try:
+		return frappe.get_list(
+			doctype,
+			filters=filters,
+			fields=["name", "subject", "project_scope_name", "location", "responsible_contractor", "parent_task_name"],
+			limit_page_length=0,
+		)
+	except frappe.db.InternalError:
+		frappe.msgprint(frappe._("This Doctype does not contain location fields"), raise_exception=True)
 
 
-def verto_return_coordinates(doctype, filters_sql):
+def verto_return_coordinates(doctype, filters):
 	"""Get name, latitude, longitude, project_scope_name, and subject fields for Doctype."""
-	if filters_sql:
-		try:
-			coords = frappe.db.sql(
-				f"""SELECT name, subject, project_scope_name, responsible_contractor, parent_task_name, subject, latitude, longitude FROM `tab{doctype}`  WHERE {filters_sql}""",
-				as_dict=True,
-			)
-		except frappe.db.InternalError:
-			frappe.msgprint(
-				frappe._("This Doctype does not contain latitude and longitude fields"), raise_exception=True
-			)
-			return
-	else:
-		coords = frappe.get_all(doctype, fields=["name", "subject"," project_scope_name", "latitude", "longitude", "subject", "responsible_contractor", "parent_task_name"])
-	return coords
+	try:
+		return frappe.get_list(
+			doctype,
+			filters=filters,
+			fields=["name", "subject", "project_scope_name", "latitude", "longitude", "responsible_contractor", "parent_task_name"],
+			limit_page_length=0,
+		)
+	except frappe.db.InternalError:
+		frappe.msgprint(
+			frappe._("This Doctype does not contain latitude and longitude fields"), raise_exception=True
+		)
 
 
-def verto_get_coords_conditions(doctype, filters=None):
-	"""Return SQL conditions with user permissions and filters for event queries."""
-	from frappe.desk.reportview import get_filters_cond
-
-	if not frappe.has_permission(doctype):
+def _get_map_filters(doctype, filters=None):
+	"""Validate map filters; get_list applies row permissions even without filters."""
+	if not frappe.has_permission(doctype, "read"):
 		frappe.throw(frappe._("Not Permitted"), frappe.PermissionError)
 
-	return get_filters_cond(doctype, filters, [], with_match_conditions=True)
+	if isinstance(filters, str):
+		filters = frappe.parse_json(filters)
+	if filters is None:
+		return []
+	if isinstance(filters, dict):
+		# Preserve the report-view shorthand previously handled by get_filters_cond.
+		return {
+			field: ["!=", value[1:]] if isinstance(value, str) and value.startswith("!") else value
+			for field, value in filters.items()
+		}
+	if isinstance(filters, (list, tuple)):
+		return filters
+	frappe.throw(frappe._("Invalid map filters"), frappe.ValidationError)

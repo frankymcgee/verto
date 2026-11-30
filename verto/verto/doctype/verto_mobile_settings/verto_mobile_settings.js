@@ -28,8 +28,8 @@ frappe.ui.form.on('Verto Mobile Settings', {
     )
 
     frm.add_custom_button(
-      __('Install / Update & Rebuild'),
-      () => deploy_safety_cross(frm),
+      __('Safety Cross Deployment Instructions'),
+      () => show_safety_cross_deployment_guidance(),
       __('Insights')
     )
 
@@ -319,41 +319,18 @@ function show_safety_cross_status(frm) {
   })
 }
 
-function deploy_safety_cross(frm) {
-  frappe.confirm(
-    __(
-      'This will patch and rebuild the shared Insights frontend for every site on this Bench. The build runs in the background and may take several minutes. Continue?'
-    ),
-    () => {
-      frappe.call({
-        method: 'verto.insights_safety_cross.actions.queue_install_and_rebuild',
-        freeze: true,
-        freeze_message: __('Queuing Safety Cross deployment...'),
-        callback(response) {
-          const result = response.message || {}
-          const status = result.status || {}
-          frappe.msgprint({
-            title: result.already_running
-              ? __('Safety Cross Deployment Already Running')
-              : __('Safety Cross Deployment Queued'),
-            indicator: 'blue',
-            message: `
-              <p>${
-                result.already_running
-                  ? __('An existing Safety Cross deployment is already queued or running.')
-                  : __('The Safety Cross patch and Insights rebuild were queued on the long worker.')
-              }</p>
-              <p class="text-muted">
-                ${__('You can continue using Desk. This page will notify you when the deployment finishes.')}
-              </p>
-              ${safety_cross_status_html(status)}
-            `,
-          })
-          start_safety_cross_poll(frm)
-        },
-      })
-    }
-  )
+function show_safety_cross_deployment_guidance() {
+  const command = 'bench --site <site> execute verto.insights_safety_cross.installer.deploy'
+  frappe.msgprint({
+    title: __('Safety Cross Deployment'),
+    indicator: 'blue',
+    message: `
+      <p>${__('Installing or updating Safety Cross changes and rebuilds the shared Insights app for every site on this Bench.')}</p>
+      <p>${__('Ask your server operator or hosting provider to deploy it from the Bench console. A site System Manager cannot start this operation from Desk.')}</p>
+      <pre>${frappe.utils.escape_html(command)}</pre>
+      <p class="text-muted">${__('The operator should review the supported Insights version and deployment instructions before running the command. Check Safety Cross Status remains available here.')}</p>
+    `,
+  })
 }
 
 function start_safety_cross_poll(frm) {

@@ -2,8 +2,10 @@
 
 ## Branch and platform
 
-- Implement new work on the existing `develop` branch. Prepare pull requests to
-  `version-16`; do not create a feature branch unless the user requests one.
+- Use `develop` by default for new work and target pull requests to `version-16`.
+  Before committing or opening a PR, check the diff against `version-16`. If
+  `develop` contains unrelated changes or is missing the target's release work,
+  use a focused branch from `version-16` and leave unrelated work alone.
 - Active support is **Frappe / ERPNext / HRMS v16 only**. Do not introduce v15
   compatibility code or describe v15 as a supported development target.
 - Python is 3.14. CI uses Node 24 and Yarn Classic 1.22.22. Read `pyproject.toml`,
@@ -54,6 +56,15 @@ feature requests or abandoned approaches as implemented functionality.
 - Authenticate server endpoints and enforce normal role, list and document
   permissions. Navigation visibility is a convenience, never authorization.
   Avoid `get_all` or permission bypasses in user-facing review/AI source APIs.
+- SMS preview and delivery enforce the core SMS permission and SMS Center document
+  permission before evaluating templates. Personalisation uses only the documented
+  scalar fields in an isolated immutable Jinja sandbox, without Frappe helpers.
+- Map queries retain normal list and User Permissions with empty or supplied
+  filters. Raven thread replies publish to their document room, never site-wide.
+- Keep the three owner-scoped safety forms' creator identity immutable on updates;
+  preserve named reviewer grants, form-subject fields and site Custom DocPerms.
+  Safety Cross source patching/builds require the Bench operator console, not a
+  whitelisted settings action. Keep read-only deployment status available.
 - Qualification self-service resolves the Employee from the session user and
   accepts only an explicit append-only field set. Mobile submissions remain
   Pending Verification, including submissions from staff with review roles.

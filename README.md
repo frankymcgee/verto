@@ -13,7 +13,8 @@ compatibility target.
 ### Mobile field work
 
 - Native project/task lists, grouped Gantt charts and maps showing task pins and
-  drawn geometry, with task details and linked **+Form / +CCV** actions.
+  drawn geometry, with task details and linked **+Form / +CCV** actions. Map data
+  follows the caller's normal list and User Permissions, including unfiltered views.
 - Configurable forms and project tools from Verto Mobile Settings; conditional
   field/section visibility, child tables, emoji ratings, signatures, attachments
   and quarter-hour time selection. Saving a child row also saves its parent edits.
@@ -72,6 +73,9 @@ compatibility target.
 
 - Field Interactions, CCVs, safety/lead safety handovers, safety performance and
   post-shutdown SWOT reporting focused on improvements and follow-up actions.
+- Hazard Identification, Personal Fatigue Assessment and Safety Identification
+  Rectification default to access by their creator and the existing named reviewer
+  roles. Existing site-specific permission overrides remain site-owned.
 - PERI draft handover rows from a selected reporting window with readable source
   links and explicit application before saving; signatures and ratings remain manual.
 - Photo analysis with form context and failure/uncertainty notifications.
@@ -80,6 +84,8 @@ compatibility target.
   PDF/email output. Voice engines and Raven/Flow chat are configured per site.
 - Dynamic Insights dashboard/chart analysis and filter tools, with readable
   dashboard discovery, saved defaults and quantitative chart context.
+- Optional Safety Cross source deployment runs from the Bench operator console;
+  Verto Mobile Settings provides read-only status and deployment guidance.
 - INX incident import and sanitisation; role-aware AI tools and review workflows.
 
 ### Investigations
@@ -171,6 +177,8 @@ or merge a change automatically.
 | QR codes and public web forms | [QR scanner](docs/mobile-qr-scanner.md), [web form attachments](docs/web-form-attachments.md) |
 | Planner | [Live collaboration](docs/planner-live-collaboration.md) |
 | Investigations | [Investigations](docs/incident-investigations.md) |
+| Safety form access | [Record ownership and reviewer permissions](docs/safety-record-permissions.md) |
+| Optional Insights chart deployment | [Safety Cross operator guide](docs/insights-safety-cross.md) |
 | PERI dashboards and chat | [Dashboard analysis/filter tools](docs/peri-dashboard-analysis.md), [Flow chat](docs/mobile-peri-flow.md) |
 | JHA voice and paper import | [Voice engines](docs/voice-jha-engines.md), [fieldwork](docs/voice-jha-fieldwork.md), [paper import](docs/voice-jha-paper-import.md) |
 | JHA lifecycle and learning | [Change management](docs/voice-jha-change-management.md), [workpacks](docs/voice-jha-workpack-lifecycle.md), [incidents](docs/voice-jha-incident-learning.md), [PDF/email](docs/voice-jha-print-email.md) |
@@ -180,6 +188,8 @@ or merge a change automatically.
 The [marketplace submission guide](docs/marketplace-listing.md) contains the
 listing copy, supported dependencies, asset checklist and outstanding publisher
 steps. It is preparation material; publication requires Frappe Cloud review.
+The [audit follow-up](docs/marketplace-audit.md) documents permission hardening,
+SMS personalisation and findings that still need marketplace manual review.
 
 New installations leave Project timesheet recipients and Employee/Asset naming
 series to the site administrator. Existing site choices are retained on migration.

@@ -151,6 +151,15 @@ jinja = {"methods": ["verto.api.mobile.voice_jha_print.jha_workpack_qr", "verto.
 # Document events
 # ---------------
 doc_events = {
+    "Hazard Identification": {
+        "before_validate": "verto.safety.permissions.validate_record_owner",
+    },
+    "Personal Fatigue Assessment": {
+        "before_validate": "verto.safety.permissions.validate_record_owner",
+    },
+    "Safety Identification Rectification": {
+        "before_validate": "verto.safety.permissions.validate_record_owner",
+    },
     "Digital Job Hazard Analysis": {
         "on_update": ["verto.api.mobile.voice_jha_email.jha_updated", "verto.api.mobile.voice_jha_paper_review.jha_updated"],
     },

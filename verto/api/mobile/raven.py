@@ -1234,6 +1234,8 @@ def send_thread_reply(parent_message, text):
                 "parent_message": parent_message,
                 "reply": message,
             },
+            doctype="Raven Channel",
+            docname=thread_id,
             after_commit=True,
         )
     except Exception:
