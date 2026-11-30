@@ -96,8 +96,10 @@ photo review and Insights dashboard analysis. Users review and apply assisted
 outputs through the relevant workflow.
 
 Verto requires Frappe, ERPNext and HRMS v16, plus Raven and Gameplan. Insights
-analysis and Flow chat require their corresponding integrations. External AI,
-messaging and other services can require separate accounts and charges.
+analysis requires a compatible Insights installation. Flow chat requires a
+Frappe build containing native Flow, an enabled agent and the appropriate user
+permissions. External AI, messaging and other services can require separate
+accounts and charges.
 
 ## Technical release gate
 
@@ -124,8 +126,10 @@ messaging and other services can require separate accounts and charges.
 
 Existing database module names and legacy route identifiers are retained for
 compatibility. Existing configured branding, recipient defaults and naming
-series remain site-owned. A new site uses neutral defaults and must supply its
-own reference images where the forms call for them.
+series remain site-owned. New sites no longer inherit the removed customer
+recipient, naming-series or textual branding defaults. Configure the site's PWA
+logo/icons and form reference images before producing listing media; the bundled
+legacy PWA fallback images are unchanged by this preparation.
 
 ## Screenshots and short demonstration
 
@@ -143,7 +147,8 @@ marketplace count.
 | My Profile qualifications tab | Submit certificates and renewals for authorised verification. |
 | Investigation timeline or handover | Keep evidence, actions and shift updates connected to the work. |
 
-For a 2–3 minute reviewer video, follow one demonstration project through
+Prepare a short walkthrough video in case reviewers request it. For a 2–3 minute
+video, follow one demonstration project through
 planning, mobile access, a form, daily hours, internal review and handover. Show
 the dependency/configuration context for optional features. Keep screenshots
 and video in their marketplace media section, outside the long description.
