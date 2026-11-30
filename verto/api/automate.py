@@ -36,9 +36,7 @@ DEFAULT_FOOTER_HTML = """
 
 
 def get_timesheet_signing_url(timesheet_name):
-    return frappe.utils.get_url(
-        f"/sign-timesheet?{urlencode({'name': timesheet_name})}"
-    )
+    return get_grouped_timesheet_signing_url([timesheet_name])
 
 
 def split_email_list(value):

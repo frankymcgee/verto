@@ -198,9 +198,12 @@ def get_status() -> dict[str, Any]:
     return _source_status()
 
 
-@frappe.whitelist()
 def queue_install_and_rebuild() -> dict[str, Any]:
-    """Queue a bench-wide Safety Cross patch and Insights frontend rebuild."""
+    """Queue a bench-wide deployment from an operator's Bench console only.
+
+    Site permissions do not authorise changing shared app source or assets.
+    Keep this callable for Bench operators, but never expose it over HTTP.
+    """
     _require_permission("write")
 
     current = _source_status()

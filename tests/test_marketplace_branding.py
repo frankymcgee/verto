@@ -44,6 +44,7 @@ class TestMarketplaceBranding(unittest.TestCase):
         exceptions = ModuleType("frappe.exceptions")
         exceptions.ValidationError = ValueError
         sms_settings = ModuleType("frappe.core.doctype.sms_settings.sms_settings")
+        sms_settings.check_sms_permission = Mock()
         self.send_sms = sms_settings.send_sms = Mock()
         self.enterContext(patch.dict("sys.modules", {
             "frappe": self.frappe,
@@ -65,6 +66,7 @@ class TestMarketplaceBranding(unittest.TestCase):
         self.frappe.get_doc.return_value = SimpleNamespace(
             message="Shift begins at 07:00.",
             receiver_list="Taylor Example - +61 400 000 001\nAlex Example - +61 400 000 002",
+            check_permission=Mock(),
         )
 
     def test_sms_preview_and_delivery_use_the_same_configured_company_or_fallback(self):

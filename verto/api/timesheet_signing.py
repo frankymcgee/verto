@@ -29,97 +29,52 @@ DAY_SHIFT_CUTOFF = datetime.time(16, 30)
 # -----------------------------------------------------------------------------
 # Existing individual Timesheet signing workflow
 #
-# Preserve the individual signing page while preventing old individual links
-# from bypassing a replacement grouped approval request.
+# Legacy API compatibility uses the same capability and validation as a group
+# containing one Timesheet. A document name alone is never approval authority.
 # -----------------------------------------------------------------------------
 
 
-@frappe.whitelist(allow_guest=True)
-def sign_timesheet(timesheet_name, signature_base64, full_name=None, date_signed=None):
-    if not timesheet_name or not signature_base64:
-        frappe.throw("Missing timesheet or signature.")
-
-    ts = frappe.get_doc("Timesheet", timesheet_name)
-
-    if ts.parent_project:
-        approvals.lock_project(ts.parent_project)
-        ts = frappe.get_doc("Timesheet", timesheet_name, for_update=True)
-
-    if ts.custom_client_signed == 1:
-        return "Already signed"
-
-    # An old individual link must not bypass a newer grouped decision.
-    approvals.assert_legacy_link_current([ts], for_update=True)
-
-    ts.db_set("custom_client_signature", signature_base64)
-    ts.db_set("custom_client_signed", 1)
-
-    if full_name:
-        ts.db_set("custom_signed_full_name", full_name)
-
-    if date_signed:
-        ts.db_set("custom_date_signed", date_signed)
-
-    frappe.db.commit()
-
-    email_settings = get_verto_mobile_email_settings()
-    recipients = email_settings.email_recipients
-
-    # Do not fail the public signing action if notification recipients are not configured.
-    # The timesheet has already been signed successfully at this point.
-    if not recipients:
-        frappe.log_error(
-            title="Signed Timesheet email skipped - no recipients",
-            message=(
-                f"No recipients were configured for signed Timesheet {ts.name}. "
-                "Add recipients to Verto Mobile Settings.email_recipients."
-            ),
+def validate_individual_timesheet_token(timesheet_name, token):
+    """Check the signed single-record scope before any document is read."""
+    if not timesheet_name or not token:
+        frappe.throw(
+            "This individual Timesheet link is no longer valid. "
+            "Please request a fresh secure approval link.",
+            frappe.PermissionError,
         )
-        return "Success"
+    if decode_grouped_timesheet_token(token) != [timesheet_name]:
+        frappe.throw(
+            "This approval token is not scoped to this individual Timesheet. "
+            "Please request a fresh secure approval link.",
+            frappe.PermissionError,
+        )
 
-    employee_doc = get_employee_doc(ts)
-    employee_name = employee_doc.employee_name
 
-    file_name = generate_attachment_name(ts, employee_doc, include_project=True)
-    attachment = generate_attachment(ts, file_name)
-
-    content_html = f"""
-        <p>Please find attached the signed weekly timesheet for <strong>{employee_name}</strong>.</p>
-        <p><strong>Project:</strong> {ts.project_name}</p>
-        <p>Kind Regards,<br><strong>{frappe.defaults.get_global_default("company") or "Verto"}</strong></p>
-    """
-
-    sendmail_options = get_sendmail_options(email_settings)
-
-    frappe.sendmail(
-        recipients=recipients,
-        subject=f"Signed Timesheet for {employee_name} - {ts.project_name}",
-        message=build_email_body(content_html, email_settings=email_settings),
-        delayed=False,
-        attachments=[attachment],
-        **sendmail_options,
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+def sign_timesheet(timesheet_name, signature_base64, full_name=None, date_signed=None, token=None):
+    validate_individual_timesheet_token(timesheet_name, token)
+    result = sign_grouped_timesheets(
+        token, signature_base64, full_name=full_name, date_signed=date_signed,
     )
-
-    return "Success"
+    return result["status"]
 
 
 @frappe.whitelist(allow_guest=True)
-def get_timesheet_public(name):
-    # Limit fields to avoid leaking sensitive info.
-    return frappe.get_value(
-        "Timesheet",
-        name,
-        [
-            "employee",
-            "employee_name",
-            "project_name",
-            "total_hours",
-            "custom_monday_date",
-            "custom_sunday_date",
-            "custom_client_signed",
-        ],
-        as_dict=True,
-    )
+def get_timesheet_public(name, token=None):
+    validate_individual_timesheet_token(name, token)
+    data = get_grouped_timesheets_public(token)
+    employee = data["employees"][0]
+    # Preserve the legacy response fields while using the validated public
+    # snapshot, including historical approved/rejected request data.
+    return {
+        "employee": employee["employee"],
+        "employee_name": employee["employee_name"],
+        "project_name": data["project_name"],
+        "total_hours": data["totals"]["total"],
+        "custom_monday_date": data["week_start"],
+        "custom_sunday_date": data["week_end"],
+        "custom_client_signed": int(data["is_already_signed"]),
+    }
 
 
 @frappe.whitelist(methods=["POST"])

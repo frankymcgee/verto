@@ -19,20 +19,17 @@ selected release's checks pass. Do not submit `develop` with unrelated work.
 | Licence | Apache-2.0, as recorded in `license.txt` and `verto/hooks.py` |
 | Contact | support@webwire.com.au |
 | Logo | `verto/public/images/marketplace-logo.png` (500 × 500 PNG) |
-| Website | https://webwire.com.au/ |
+| Website | https://webwire.com.au/verto-mobile |
 | Support | https://webwire.com.au/contact; repository `SUPPORT.md` provides Verto-specific guidance |
 | Documentation | https://github.com/frankymcgee/verto/blob/version-16/README.md |
-| Terms of Service | Publisher must choose/publish terms applicable to this marketplace offering |
-| Privacy Policy | Publisher must provide a live policy covering Verto's actual data handling |
-| Pricing | Publisher decision: free or specified paid plan; no price is implied by this file |
+| Terms of Service | https://webwire.com.au/verto/terms |
+| Privacy Policy | https://webwire.com.au/verto/privacy |
+| Pricing | Existing enabled monthly free plan in the publisher dashboard |
 | Screenshots/video | Capture the selected release with synthetic demonstration data; see below |
 
-The summary is 73 characters including spaces and punctuation. The existing
-[Webwire MSA](https://webwire.com.au/support/msa) and
-[SLA](https://webwire.com.au/support/sla) concern contracted services. Do not
-automatically apply their service/IP restrictions or response commitments to
-the Apache-licensed app or every marketplace customer. Confirm the applicable
-offering before entering the Terms URL.
+The summary is 73 characters including spaces and punctuation. The five URLs
+above were saved in the publisher listing. The app-specific policy pages are
+separate from Webwire's contracted-service MSA and SLA.
 
 ## Long description
 
@@ -96,7 +93,7 @@ photo review and Insights dashboard analysis. Users review and apply assisted
 outputs through the relevant workflow.
 
 Verto requires Frappe, ERPNext and HRMS v16, plus Raven and Gameplan. Insights
-analysis requires a compatible Insights installation. Flow chat requires a
+analysis requires a compatible Insights app. Flow chat requires a
 Frappe build containing native Flow, an enabled agent and the appropriate user
 permissions. External AI, messaging and other services can require separate
 accounts and charges.
@@ -119,7 +116,9 @@ accounts and charges.
   Verto Mobile Settings. The app must not send mail to a recipient from another
   customer's exported configuration.
 - Check the marketplace Audit Reports tab and resolve blocking findings. CodeQL
-  and unit tests do not replace Frappe's own review.
+  and unit tests do not replace Frappe's own review. See the
+  [audit follow-up](marketplace-audit.md) for the first report and remaining
+  manual-review items.
 - Use screenshots from the submitted release. Do not advertise unmerged work
   or treat customer-specific dashboards
   as included defaults. The initial listing does not promote JHA workflows.
@@ -135,8 +134,10 @@ legacy PWA fallback images are unchanged by this preparation.
 
 Use real app screens populated with fictional projects, people and signatures.
 Avoid customer records, messages, approval tokens and sensitive incident data.
-The following six screenshots are an editorial recommendation, not a prescribed
-marketplace count.
+The publisher dashboard currently accepts at most six screenshots. Keep the
+owner's three manually added screenshots; the owner will select the additional
+images from the supplied desktop/mobile demonstration set. The following are
+possible subjects, not instructions to replace the owner's choices.
 
 | Screen | Caption |
 | --- | --- |
@@ -153,7 +154,17 @@ planning, mobile access, a form, daily hours, internal review and handover. Show
 the dependency/configuration context for optional features. Keep screenshots
 and video in their marketplace media section, outside the long description.
 
-## Publisher steps still required
+## Submission status and follow-through
+
+The publisher listing was observed **In Review** on 30 November 2026. Release
+`5455adacc4735670c9bbb0a2e81fab55cef1e602` (16.3.171) is **Awaiting Approval**.
+Its preparation PR and both post-merge GitHub workflows passed, but marketplace
+audit `AUD-verto-00001` failed and is being followed up separately. These states
+do not establish approval or publication. After the intended audit fixes are
+reviewed and merged, submit the new green `version-16` release and inspect its
+new audit report.
+
+For subsequent submissions, use the publisher workflow below:
 
 1. Open the correct Frappe Cloud team and its Marketplace publisher profile.
    Check for an existing Verto draft before creating another entry.

@@ -271,7 +271,10 @@ class TestTimesheetApproval(TestCase):
         with self.assertRaisesRegex(frappe.ValidationError, "replaced"):
             signing.get_grouped_timesheets_public(legacy)
         with self.assertRaisesRegex(frappe.ValidationError, "replaced"):
-            signing.sign_timesheet("TS-1", SIGNATURE, "Old Client", "2026-10-05")
+            signing.sign_timesheet(
+                "TS-1", SIGNATURE, "Old Client", "2026-10-05",
+                token=automate.create_grouped_timesheet_token(["TS-1"]),
+            )
         del self.documents[(approvals.REQUEST_DOCTYPE, self.request.name)]
         self.assertFalse(signing.get_grouped_timesheets_public(legacy)["can_reject"])
         with patch.object(signing, "send_grouped_signed_notification"):
