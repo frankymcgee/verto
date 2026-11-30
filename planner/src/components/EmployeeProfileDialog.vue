@@ -51,8 +51,8 @@ async function checkReadiness() {
     const data = await checkRequest.fetch({
       employee: props.employee.name,
       customer: customer.value,
-      site: site.value || undefined,
-      mobilisation_date: mobilisationDate.value || undefined,
+      ...(site.value ? { site: site.value } : {}),
+      ...(mobilisationDate.value ? { mobilisation_date: mobilisationDate.value } : {}),
     })
     if (revision === current) readiness.value = data.readiness
   } catch {

@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { setConfig } from 'frappe-ui'
+import EmployeeProfileDialog from '../src/components/EmployeeProfileDialog.vue'
+import Link from '../src/components/Link.vue'
 import YearViewTable from '../src/components/YearViewTable.vue'
 import MonthViewTable from '../src/components/MonthViewTable.vue'
 import PlannerTableSurface from '../src/components/PlannerTableSurface.vue'
@@ -10,12 +12,13 @@ import ShiftAssignmentDialog from '../src/components/ShiftAssignmentDialog.vue'
 import LeaveApplicationDialog from '../src/components/LeaveApplicationDialog.vue'
 import { dayjs } from '../src/utils'
 
-let wrapper, project, events, gridUpdates
+let wrapper, project, events, gridUpdates, profileCalls
 const employees = [{ name: 'EMP-DIALOG', employee_name: 'Alex' }]
 const settle = async () => { await flushPromises(); await nextTick() }
 
 beforeEach(() => {
   gridUpdates = vi.fn()
+  profileCalls = vi.fn()
   project = { project: 'PROJ-DIALOG', project_name: 'Test project', customer: 'MSS',
     custom_project_location: 'Mine', start_date: '2026-01-01', end_date: '2026-12-31', assignments: {} }
   events = { 'EMP-DIALOG': [
@@ -23,6 +26,15 @@ beforeEach(() => {
     { leave: 'LEAVE-DIALOG', leave_type: 'Annual Leave', from_date: '2026-01-02', to_date: '2026-01-02', status: 'Approved' },
   ] }
   setConfig('resourceFetcher', async ({ url, params }) => {
+    if (url.endsWith('get_employee_profile')) {
+      profileCalls(params)
+      return {
+        profile: { name: params.employee, designation: 'Supervisor' },
+        records: [],
+        readiness: params.customer ? { status: 'Action required', date: '2026-11-30', requirements: [] } : null,
+      }
+    }
+    if (url.endsWith('search_link')) return []
     if (url.endsWith('get_year_events')) return structuredClone({ events, project_rows: [project] })
     if (url.endsWith('get_events')) return structuredClone(events)
     if (url.endsWith('get_project_planner_details')) return structuredClone({ ...project, execution_tasks: [] })
@@ -47,6 +59,27 @@ async function open(component = YearViewTable) {
 }
 
 describe('Planner dialog rendering', () => {
+  it.each([YearViewTable, MonthViewTable])('opens the employee profile from the roster and checks customer readiness', async (table) => {
+    await open(table)
+    const nameButton = wrapper.findAll('button').find(button => button.text() === 'Alex')
+    await nameButton.trigger('click')
+    await settle()
+    const dialog = wrapper.findComponent(EmployeeProfileDialog)
+    expect(dialog.exists()).toBe(true)
+    expect(document.querySelector('[role="dialog"]').textContent).toContain('Supervisor')
+    const tab = document.querySelector('[role="tab"][data-value="mobilisation"]')
+      || [...document.querySelectorAll('[role="tab"]')].find(button => button.textContent.trim() === 'Mobilisation')
+    tab.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }))
+    await settle()
+    const customerLink = dialog.findAllComponents(Link).find(link => link.props('doctype') === 'Customer')
+    customerLink.vm.$emit('update:modelValue', 'MSS')
+    await settle()
+    document.querySelector('[role="dialog"] form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await settle()
+    expect(profileCalls).toHaveBeenLastCalledWith({ employee: 'EMP-DIALOG', customer: 'MSS' })
+    expect(document.querySelector('[role="dialog"]').textContent).toContain('Action required')
+  })
+
   it.each([
     ['project details', '.year-project-span', ProjectSpanDialog],
     ['new shift', '.year-employee-row .year-cell:nth-child(4)', ShiftAssignmentDialog],
