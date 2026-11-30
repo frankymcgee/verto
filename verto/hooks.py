@@ -1,7 +1,7 @@
 app_name = "verto"
 app_title = "Verto"
 app_publisher = "Webwire"
-app_description = "Fully customised Verto application for ERPNext Version-16"
+app_description = "Manage projects, field teams, safety workflows and timesheets in ERPNext."
 app_email = "support@webwire.com.au"
 app_license = "apache-2.0"
 app_logo = "/assets/verto/images/marketplace-logo.png"

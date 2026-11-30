@@ -21,6 +21,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    name: Python correctness lint
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Install the pinned correctness linter and document test dependency
+        run: python -m pip install ruff==0.17.6 'python-docx>=1.1.0' 'Jinja2>=3.1,<4'
+      - name: Check Python correctness and marketplace package defaults
+        run: |
+          ruff check .
+          python -m unittest discover -s tests -p 'test_word_processing.py' -v
+          python -m unittest discover -s tests -p 'test_marketplace*.py' -v
+
   plan:
     runs-on: ubuntu-latest
     name: Select Verto CI checks

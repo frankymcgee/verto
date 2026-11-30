@@ -48,9 +48,10 @@ def send_personalised_sms_preview(sms_center: str, message: str = None, receiver
         "full_name": full_name,
         "first_name": (full_name.split()[0] if full_name else ""),
         "mobile_no": mobile,
+        "company": frappe.defaults.get_global_default("company") or "Verto",
     }
 
-    final_template = "Hi {{ first_name }},\n" + template + "\n\nMine Site Support"
+    final_template = "Hi {{ first_name }},\n" + template + "\n\n{{ company }}"
     msg = frappe.render_template(final_template, ctx)
 
     return {"name": full_name, "mobile_no": mobile, "message": msg}
@@ -71,8 +72,9 @@ def send_personalised_sms_from_center(sms_center: str, message: str = None, rece
             "full_name": full_name,
             "first_name": (full_name.split()[0] if full_name else ""),
             "mobile_no": mobile,
+            "company": frappe.defaults.get_global_default("company") or "Verto",
         }
-        final_template = "Hi {{ first_name }},\n" + template + "\n\nMine Site Support"
+        final_template = "Hi {{ first_name }},\n" + template + "\n\n{{ company }}"
         msg = frappe.render_template(final_template, ctx)
         send_sms([mobile], msg)
         sent += 1

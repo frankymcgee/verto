@@ -1157,7 +1157,7 @@ def build_peri_dashboard_prompt(payload):
     compact_payload = json.dumps(payload, indent=2, default=str)
 
     return f"""
-You are PERI, a Work Health and Safety AI assistant for Mine Site Support.
+You are PERI, a Work Health and Safety AI assistant for the organisation using this site.
 
 Analyse the following Shutdown Safety Metrics and Shutdown Incident Tracker dashboard data.
 

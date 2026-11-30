@@ -14,10 +14,16 @@ migrates the current code, and runs the complete integration suite in
 
 ## Workflows
 
+- **Python correctness lint:** Ruff checks Verto-owned Python source using the
+  pinned version/rules in `ruff.toml`. This job also runs the Word export and
+  marketplace defaults/branding regressions, independently of the bench image.
 - **Verto v16 CI:** fast checks run on pushes and PRs. Full integration checks run
   on PRs, manual runs and releases. Installation/schema/patch/dependency changes
   additionally install the current Verto onto a completely blank site. Such changes
   merged into `version-16` retain the post-merge fresh-install check.
+  Fresh installs assert that no customer recipient or naming series is inherited.
+  Integration tests separately check that repeated fixture/customization sync
+  preserves a site's selected recipients and naming series.
 - **Verto CI image:** trusted `develop`/`version-16` pushes affecting image or
   dependency inputs build the image. Restored-seed integration tests and a fresh
   installation must both pass before it is published to GHCR. There is also a
@@ -48,6 +54,15 @@ rebuild the stack. A run refuses an image whose dependency key does not match th
 checkout, so changed requirements cannot silently use stale installed packages.
 
 ## Run locally
+
+For the lightweight correctness and package checks:
+
+```bash
+python -m pip install ruff==0.17.6 'python-docx>=1.1.0' 'Jinja2>=3.1,<4'
+ruff check .
+python -m unittest discover -s tests -p 'test_word_processing.py' -v
+python -m unittest discover -s tests -p 'test_marketplace*.py' -v
+```
 
 Initialize the `frappe-ui` submodule, then, on a Linux Docker host with Python 3:
 

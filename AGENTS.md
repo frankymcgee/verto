@@ -46,6 +46,11 @@ feature requests or abandoned approaches as implemented functionality.
 
 ## Workflow invariants
 
+- Keep install exports and runtime fallbacks independent of any customer. Do not
+  export recipient defaults, Employee/Asset naming choices or customer-hosted
+  example images. Omit site-owned custom-field defaults instead of exporting an
+  empty value, so migrations preserve existing configuration. Do not rename
+  established module/route identifiers merely to change their display branding.
 - Authenticate server endpoints and enforce normal role, list and document
   permissions. Navigation visibility is a convenience, never authorization.
   Avoid `get_all` or permission bypasses in user-facing review/AI source APIs.
@@ -103,6 +108,12 @@ feature requests or abandoned approaches as implemented functionality.
 
 ## Verification
 
+- Run `ruff check .` using the version pinned in `ruff.toml`. The Python
+  correctness gate excludes only the external Frappe UI submodule; preserve all
+  integration, fresh-install, browser and security checks alongside it.
+- Marketplace regressions verify neutral fresh-install defaults separately from
+  existing-site configuration preservation. The fresh-install assertion must
+  never be run as a cleanup or validation command against a customer's site.
 - Run tests relevant to changed behavior; add regressions for data integrity,
   permissions, async save/cancellation, offline retries and meaningful UI behavior.
 - Mobile tests: `yarn --cwd frontend test:ui`. Planner/investigations have their

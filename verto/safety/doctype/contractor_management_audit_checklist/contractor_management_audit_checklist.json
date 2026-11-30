@@ -525,7 +525,7 @@
   {
    "fieldname": "additional_scope_indigenous_business",
    "fieldtype": "Section Break",
-   "label": "Additional Scope: Indigenous Business HS Capability \u2013 Mine Site Support"
+   "label": "Additional Scope: Indigenous Business HS Capability"
   },
   {
    "fieldname": "swms_swi_available",

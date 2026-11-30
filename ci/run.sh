@@ -21,6 +21,7 @@ if [[ "$mode" == fresh ]]; then
   bench --site test_site execute verto.install.ensure_verto_setup
   bench --site test_site execute verto.runtime_config.get_push_settings_config
   bench --site test_site execute verto.health.collect_system_health
+  bench --site test_site execute verto.test_marketplace_install.assert_neutral_install_defaults
 else
   mkdir -p sites/test_site
   cp /opt/verto-ci/site_config.json sites/test_site/site_config.json

@@ -142,6 +142,7 @@ echo '::endgroup::'
 echo '::group::Verify automated Verto setup'
 (
   cd "$VERTO_CI_BENCH"
+bench --site test_site run-tests --app verto --module verto.test_marketplace_install --skip-before-tests
 bench --site test_site execute verto.install.ensure_verto_setup
 bench --site test_site execute verto.runtime_config.get_push_settings_config
 bench --site test_site execute verto.health.collect_system_health

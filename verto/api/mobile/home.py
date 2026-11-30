@@ -562,5 +562,5 @@ def get_home_summary():
         "task_forms": mobile_form_buttons["task_forms"],
         "ccv_forms": mobile_form_buttons["ccv_forms"],
         "project_tools": mobile_form_buttons["project_tools"],
-        "raven_base": "https://dashboard.minesitesupport.com.au/raven",
+        "raven_base": "/raven",
     }

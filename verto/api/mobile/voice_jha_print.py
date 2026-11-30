@@ -78,7 +78,7 @@ def _print_logo(value):
 def jha_print_branding():
     """Expose only print branding, including for users who cannot read settings."""
     settings = frappe.get_cached_doc("Verto Mobile Settings")
-    company_name = str(settings.get("jha_print_company_name") or "").strip() or "Mine Site Support"
+    company_name = str(settings.get("jha_print_company_name") or "").strip() or "Verto"
     branding = {
         "company_name": company_name,
         "header_text": str(settings.get("jha_print_header_text") or "").strip() or company_name.upper(),

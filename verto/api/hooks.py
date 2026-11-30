@@ -5,7 +5,7 @@ from frappe.exceptions import ValidationError
 
 
 SETTINGS_DOCTYPE = "Verto Mobile Settings"
-DEFAULT_RAVEN_WORKSPACE = "Mine Site Support"
+DEFAULT_RAVEN_WORKSPACE = "Raven"
 
 
 def get_project_title(doc):

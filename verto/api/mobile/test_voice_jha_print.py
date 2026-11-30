@@ -36,10 +36,10 @@ class TestJhaPrintBranding(TestCase):
             "jha_print_resources": lambda doc: supporting_records,
         })
 
-    def test_blank_settings_preserve_the_existing_branding(self):
+    def test_blank_settings_use_neutral_branding(self):
         branding = printing.jha_print_branding()
-        self.assertEqual(branding["company_name"], "Mine Site Support")
-        self.assertEqual(branding["header_text"], "MINE SITE SUPPORT")
+        self.assertEqual(branding["company_name"], "Verto")
+        self.assertEqual(branding["header_text"], "VERTO")
         self.assertEqual(branding["font_family"], "Arial, Helvetica, sans-serif")
         self.assertEqual(branding["primary_colour"], "#f47a20")
         self.assertEqual(branding["critical_risk_colour"], "#ffd34d")
