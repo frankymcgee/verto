@@ -170,7 +170,6 @@
    "label": "Photo of Work Area"
   },
   {
-   "default": "https://dashboard.minesitesupport.com.au/files/IMG_1731.jpeg",
    "fieldname": "attach_image_qllr",
    "fieldtype": "Attach Image",
    "hidden": 1

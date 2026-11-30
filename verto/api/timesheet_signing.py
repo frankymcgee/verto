@@ -86,7 +86,7 @@ def sign_timesheet(timesheet_name, signature_base64, full_name=None, date_signed
     content_html = f"""
         <p>Please find attached the signed weekly timesheet for <strong>{employee_name}</strong>.</p>
         <p><strong>Project:</strong> {ts.project_name}</p>
-        <p>Kind Regards,<br><strong>{frappe.defaults.get_global_default("company") or "Mine Site Support"}</strong></p>
+        <p>Kind Regards,<br><strong>{frappe.defaults.get_global_default("company") or "Verto"}</strong></p>
     """
 
     sendmail_options = get_sendmail_options(email_settings)

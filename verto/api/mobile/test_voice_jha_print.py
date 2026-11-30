@@ -36,10 +36,10 @@ class TestJhaPrintBranding(TestCase):
             "jha_print_resources": lambda doc: supporting_records,
         })
 
-    def test_blank_settings_preserve_the_existing_branding(self):
+    def test_blank_settings_use_neutral_branding(self):
         branding = printing.jha_print_branding()
-        self.assertEqual(branding["company_name"], "Mine Site Support")
-        self.assertEqual(branding["header_text"], "MINE SITE SUPPORT")
+        self.assertEqual(branding["company_name"], "Verto")
+        self.assertEqual(branding["header_text"], "VERTO")
         self.assertEqual(branding["font_family"], "Arial, Helvetica, sans-serif")
         self.assertEqual(branding["primary_colour"], "#f47a20")
         self.assertEqual(branding["critical_risk_colour"], "#ffd34d")
@@ -151,7 +151,7 @@ class TestJhaPrintBranding(TestCase):
         self.settings.jha_print_logo = "/files/missing.png"
         with patch.object(frappe.db, "get_value", return_value=None):
             self.assertEqual(printing.jha_print_branding()["logo"], "")
-            self.assertIn("MINE SITE SUPPORT", self.render())
+            self.assertIn("VERTO", self.render())
         file = Mock()
         file.get_content.return_value = b"not an image"
         with patch.object(frappe.db, "get_value", return_value="LOGO-FILE"), \

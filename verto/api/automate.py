@@ -20,7 +20,7 @@ GROUPED_TIMESHEET_TOKEN_SALT = "verto-grouped-weekly-timesheet-approval-v1"
 MAX_GROUPED_TIMESHEETS = 200
 
 DEFAULT_FOOTER_HTML = """
-<p>Kind Regards,<br><strong>Mine Site Support</strong></p>
+<p>Kind Regards,<br><strong>Verto</strong></p>
 
 <table width="100%" cellpadding="0" cellspacing="0" style="padding-top: 10px;">
     <tr>

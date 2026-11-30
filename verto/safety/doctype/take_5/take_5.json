@@ -120,7 +120,6 @@
    "label": "2. Spot the Hazards"
   },
   {
-   "default": "https://dashboard.minesitesupport.com.au/files/hazard_workflow.png",
    "fieldname": "hazard_image",
    "fieldtype": "Attach Image",
    "hidden": 1

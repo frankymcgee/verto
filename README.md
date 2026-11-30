@@ -175,6 +175,17 @@ or merge a change automatically.
 | JHA voice and paper import | [Voice engines](docs/voice-jha-engines.md), [fieldwork](docs/voice-jha-fieldwork.md), [paper import](docs/voice-jha-paper-import.md) |
 | JHA lifecycle and learning | [Change management](docs/voice-jha-change-management.md), [workpacks](docs/voice-jha-workpack-lifecycle.md), [incidents](docs/voice-jha-incident-learning.md), [PDF/email](docs/voice-jha-print-email.md) |
 
+## Marketplace and support
+
+The [marketplace submission guide](docs/marketplace-listing.md) contains the
+listing copy, supported dependencies, asset checklist and outstanding publisher
+steps. It is preparation material; publication requires Frappe Cloud review.
+
+New installations leave Project timesheet recipients and Employee/Asset naming
+series to the site administrator. Existing site choices are retained on migration.
+Configure branding and recipients in Verto Mobile Settings and each Project
+before enabling customer communications. See [Support](SUPPORT.md) for help.
+
 ## License and maintainer
 
 Apache License 2.0; see [license.txt](license.txt). Maintained by

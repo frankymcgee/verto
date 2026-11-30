@@ -316,7 +316,7 @@ def _build_voice_instructions(task, jha, bot, config: dict) -> str:
     return f"""
 {bot_instructions}
 
-You are PERI, facilitating a live crew discussion to DEVELOP A DRAFT Job Hazard Analysis (JHA) for Mine Site Support. This is safety-critical work. You are an assistant and facilitator, not the accountable approver.
+You are PERI, facilitating a live crew discussion to DEVELOP A DRAFT Job Hazard Analysis (JHA) for the crew's organisation. This is safety-critical work. You are an assistant and facilitator, not the accountable approver.
 
 NON-NEGOTIABLE SAFETY RULES:
 - Never state or imply that the job, JHA, controls, plant, isolation or work area is safe, approved, authorised or cleared to proceed.

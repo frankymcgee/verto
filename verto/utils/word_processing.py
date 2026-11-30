@@ -1,6 +1,8 @@
 import re
 import frappe
 from docx import Document
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
 
 def load_document(path):
     return Document(path)
@@ -81,7 +83,7 @@ def update_table_of_contents(doc):
         toc._element.clear_content()
         toc_text = OxmlElement("w:fldSimple")
         toc_text.set(qn("w:instr"), "TOC \\o 1-3 \\h \\z \\u")
-        toc.append(toc_text)
+        toc._element.append(toc_text)
 
 def process_document(input_path, output_path, merge_fields, image_replacements=None):
     doc = load_document(input_path)

@@ -4,7 +4,6 @@
  "autoname": "format:CMI-{YYYY}{MM}{DD}-{####}",
  "creation": "2024-07-24 12:55:32.188326",
  "doctype": "DocType",
- "documentation": "https://minesitesupport.com.au/",
  "engine": "InnoDB",
  "field_order": [
   "sec_project_info",

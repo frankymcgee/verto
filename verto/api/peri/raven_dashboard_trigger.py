@@ -1,4 +1,5 @@
 import frappe
+from verto.api.hooks import get_default_raven_workspace
 from verto.api.peri.prompts import build_project_dashboard_prompt
 
 
@@ -21,7 +22,7 @@ def send_dashboard_analysis_command(project_scope_name):
     if user_email == "Guest":
         frappe.throw("You must be logged in to use PERI dashboard analysis.")
 
-    workspace = "Mine Site Support"
+    workspace = get_default_raven_workspace()
     bot_name = "P.E.R.I."
     channel_name = f"{user_email} _ {bot_name}"
     command = build_project_dashboard_prompt(project_scope_name)
@@ -59,6 +60,7 @@ def get_or_create_peri_channel(channel_name, workspace, user_email):
         "Raven Channel",
         {
             "channel_name": channel_name,
+            "workspace": workspace,
         },
         "name",
     )
