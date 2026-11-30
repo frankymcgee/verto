@@ -137,7 +137,7 @@ def check_profile(browser, server, origin, engine, width):
     try:
         page.goto(f"{origin}/verto-mobile/my-profile")
         expect(page.get_by_role("heading", name="Account details")).to_be_visible()
-        page.get_by_role("tab", name="Qualifications & competencies").click()
+        page.get_by_role("tab", name="Qualifications & inductions").click()
         current = page.locator('[data-qualification="Q-CURRENT"]')
         expect(current).to_contain_text("Expires in 15 days")
         expect(current).to_contain_text("Verified")
@@ -179,7 +179,7 @@ def check_profile(browser, server, origin, engine, width):
             page.get_by_role("button", name="Today", exact=True).click()
         form.locator('input[type="file"]').set_input_files({"name": "renewal.pdf", "mimeType": "application/pdf", "buffer": EVIDENCE})
         page.get_by_role("tab", name="Profile", exact=True).click()
-        page.get_by_role("tab", name="Qualifications & competencies").click()
+        page.get_by_role("tab", name="Qualifications & inductions").click()
         expect(form.get_by_label("Certificate / licence number")).to_have_value("RENEWED-456")
         expect(form).to_contain_text("renewal.pdf")
         form.get_by_role("button", name="Submit for verification", exact=True).click()

@@ -141,3 +141,29 @@ navigation and form retention. Browser checks use production assets at phone and
 desktop sizes and inspect multipart bytes at the receiving HTTP server. The
 v16 integration tests exercise real Employee, Skill and File documents and real
 role/document permissions. CI runs the relevant suites before merge.
+
+## Customer and site mobilisation
+
+1. In Desk, enable **Is Qualification** on a Skill for each distinct induction
+   and select **Requires Evidence**. Set the Skill's expiry rules where applicable.
+2. Create a **Verto Mobilisation Requirement**. Select the Customer, choose
+   **Induction**, and select its Skill. Leave Site location blank for a
+   customer-wide induction, or select the **Shift Location** used by Planner for
+   the site. Use a distinct induction Skill for each customer or site induction.
+3. Add **Qualification** requirements the same way, using existing qualification
+   or competency Skills. A qualification can be required at several customers or
+   sites. Disable a requirement to retire it while retaining employee history.
+4. Employees open **My Profile → Qualifications & inductions → Add new** and
+   upload a certificate or other PDF/image evidence for their induction.
+   Authorised reviewers verify the submission on the Employee record using
+   the existing qualification review workflow.
+5. In the monthly or annual Planner, select an employee name, open
+   **Mobilisation**, and choose the customer, site, and date credentials must
+   remain valid through. The check combines customer-wide and selected-site
+   requirements. Review each missing, expired, rejected, or pending credential
+   before mobilising the employee.
+
+The Planner profile requires Employee read access. Readiness also requires
+access to the selected customer and site and the relevant requirements.
+A pending renewal does not replace the current verified record. The check is
+advisory and does not change shift assignment behaviour.

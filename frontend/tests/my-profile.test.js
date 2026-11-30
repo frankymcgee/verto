@@ -32,7 +32,7 @@ describe('Read-only My profile page', () => {
       expect(wrapper.text()).toContain(value)
     }
     expect(wrapper.findAll('input, select, textarea, [contenteditable="true"]')).toHaveLength(0)
-    expect(wrapper.findAll('button').map(button => button.text())).toEqual(['Home', 'Profile', 'Qualifications & competencies'])
+    expect(wrapper.findAll('button').map(button => button.text())).toEqual(['Home', 'Profile', 'Qualifications & inductions'])
     await wrapper.get('img').trigger('error')
     expect(wrapper.find('img').exists()).toBe(false)
     expect(wrapper.text()).toContain('TU')

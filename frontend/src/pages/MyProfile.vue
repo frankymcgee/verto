@@ -103,7 +103,7 @@ onMounted(loadProfile)
       <Tabs v-model="activeTab" class="min-w-0">
         <TabList aria-label="My profile sections" class="mb-4">
           <TabTrigger value="profile" label="Profile" />
-          <TabTrigger value="qualifications" label="Qualifications & competencies" />
+          <TabTrigger value="qualifications" label="Qualifications & inductions" />
         </TabList>
         <!-- Keeping visited panels mounted preserves an unfinished submission on tab changes. -->
         <TabsContent value="profile" force-mount v-show="activeTab === 'profile'" class="space-y-4">
