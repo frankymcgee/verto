@@ -151,7 +151,7 @@ class TestJhaPrintBranding(TestCase):
         self.settings.jha_print_logo = "/files/missing.png"
         with patch.object(frappe.db, "get_value", return_value=None):
             self.assertEqual(printing.jha_print_branding()["logo"], "")
-            self.assertIn("MINE SITE SUPPORT", self.render())
+            self.assertIn("VERTO", self.render())
         file = Mock()
         file.get_content.return_value = b"not an image"
         with patch.object(frappe.db, "get_value", return_value="LOGO-FILE"), \
