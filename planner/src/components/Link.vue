@@ -1,10 +1,9 @@
 <template>
   <div>
     <Combobox
-      ref="autocompleteRef"
       size="sm"
       v-model="value"
-      :options="options.data || []"
+      :options="displayOptions"
       :label="props.label"
       :filterable="false"
       :class="disabled ? 'pointer-events-none' : ''"
@@ -44,7 +43,7 @@ const props = defineProps({
 
 const emit = defineEmits(["update:modelValue"]);
 
-const autocompleteRef = ref(null);
+const selectedOption = ref(null);
 const searchText = ref("");
 
 const value = computed({
@@ -68,13 +67,36 @@ const options = createResource({
   method: "POST",
   transform: (data) => {
     return data.map((doc) => {
-      const title = doc?.description?.split(",")?.[0];
+      const title = doc.description?.split(",")[0].trim();
       return {
-        label: title ? `${title} : ${doc.value}` : doc.value,
+        label: title && title !== doc.value ? `${title} : ${doc.value}` : doc.value,
         value: doc.value,
       };
     });
   },
+});
+
+// Search results can change after a selection. Keep its label available while
+// editing the query or waiting for the next response.
+watch(
+  [() => props.modelValue, () => options.data],
+  ([selected, results]) => {
+    if (selectedOption.value?.value !== selected) {
+      selectedOption.value = results?.find((item) => item.value === selected) ?? null;
+    }
+  },
+  { immediate: true },
+);
+
+const displayOptions = computed(() => {
+  const results = options.data || [];
+  const selected = selectedOption.value;
+  if (!selected || selected.value !== props.modelValue) return results;
+
+  if (results.some((item) => item.value === selected.value)) {
+    return results.map((item) => item.value === selected.value ? selected : item);
+  }
+  return [...results, { ...selected, disabled: true }];
 });
 
 const reloadOptions = (searchTextVal) => {
@@ -91,7 +113,7 @@ const reloadOptions = (searchTextVal) => {
 const handleQueryUpdate = debounce((newQuery) => {
   const val = newQuery || "";
 
-  if (val === "" && props.modelValue) return;
+  if (props.modelValue && (!val || val === props.modelValue || val === selectedOption.value?.label)) return;
 
   if (searchText.value === val) return;
   searchText.value = val;
