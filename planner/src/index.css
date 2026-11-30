@@ -1,1 +1,56 @@
 @import "frappe-ui/style.css";
+
+/* Planner's fixed roster colours get semantic equivalents in dark mode. */
+:root[data-theme="dark"] {
+  --planner-base: var(--surface-base);
+  --planner-subtle: var(--surface-gray-1);
+  --planner-raised: var(--surface-gray-2);
+  --planner-line: var(--outline-gray-2);
+  --planner-strong-line: var(--outline-gray-3);
+  --planner-text: var(--ink-gray-9);
+  --planner-muted: var(--ink-gray-6);
+}
+
+[data-theme="dark"] body { @apply bg-surface-base text-ink-gray-9; }
+[data-theme="dark"] .bg-white { @apply bg-surface-base; }
+[data-theme="dark"] .bg-white\/95 { @apply bg-surface-base/95; }
+[data-theme="dark"] .bg-gray-50,
+[data-theme="dark"] .hover\:bg-gray-50:hover { @apply bg-surface-gray-1; }
+[data-theme="dark"] .bg-gray-100,
+[data-theme="dark"] .hover\:bg-gray-100:hover { @apply bg-surface-gray-2; }
+[data-theme="dark"] .text-gray-400,
+[data-theme="dark"] .text-gray-500,
+[data-theme="dark"] .text-gray-600 { @apply text-ink-gray-6; }
+[data-theme="dark"] .text-gray-700,
+[data-theme="dark"] .text-gray-800,
+[data-theme="dark"] .text-gray-900,
+[data-theme="dark"] .group:hover .group-hover\:text-gray-700 { @apply text-ink-gray-9; }
+[data-theme="dark"] .text-gray-200 { @apply text-ink-gray-4; }
+[data-theme="dark"] .border,
+[data-theme="dark"] .border-b,
+[data-theme="dark"] .border-t,
+[data-theme="dark"] .border-r,
+[data-theme="dark"] .border-l,
+[data-theme="dark"] .border-gray-100,
+[data-theme="dark"] .border-gray-200,
+[data-theme="dark"] .border-gray-300 { @apply border-outline-gray-2; }
+[data-theme="dark"] .divide-y > :not([hidden]) ~ :not([hidden]) { @apply border-outline-gray-2; }
+
+[data-theme="dark"] .bg-blue-50,
+[data-theme="dark"] .bg-blue-200 { @apply bg-surface-blue-1; }
+[data-theme="dark"] .bg-red-50 { @apply bg-surface-red-1; }
+[data-theme="dark"] .bg-green-50 { @apply bg-surface-green-1; }
+[data-theme="dark"] .bg-amber-50,
+[data-theme="dark"] .bg-yellow-50 { @apply bg-surface-amber-1; }
+[data-theme="dark"] .text-blue-500,
+[data-theme="dark"] .text-blue-700,
+[data-theme="dark"] .text-blue-800 { @apply text-ink-blue-7; }
+[data-theme="dark"] .text-red-500,
+[data-theme="dark"] .text-red-600,
+[data-theme="dark"] .text-red-700 { @apply text-ink-red-7; }
+[data-theme="dark"] .text-green-500,
+[data-theme="dark"] .text-green-700 { @apply text-ink-green-7; }
+[data-theme="dark"] .text-orange-500,
+[data-theme="dark"] .text-yellow-700,
+[data-theme="dark"] .text-yellow-800,
+[data-theme="dark"] .text-amber-900 { @apply text-ink-amber-8; }

@@ -205,12 +205,12 @@ defineExpose({ setHoverCard, moveHoverCard, scheduleClearHoverCard, clearHoverCa
   will-change: transform;
   max-width: calc(100vw - 24px);
   pointer-events: none;
-  border: 1px solid rgb(209 213 219);
+  border: 1px solid var(--planner-strong-line, rgb(209 213 219));
   border-left: 4px solid var(--year-hover-accent, rgb(59 130 246));
   border-radius: 10px;
-  background: rgb(255 255 255);
+  background: var(--planner-base, rgb(255 255 255));
   box-shadow: 0 18px 40px rgb(15 23 42 / 0.18), 0 4px 12px rgb(15 23 42 / 0.1);
-  color: rgb(31 41 55);
+  color: var(--planner-text, rgb(31 41 55));
   max-height: calc(100vh - 24px);
   overflow-y: auto;
   overflow-x: hidden;
@@ -224,13 +224,13 @@ defineExpose({ setHoverCard, moveHoverCard, scheduleClearHoverCard, clearHoverCa
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
-  border-bottom: 1px solid rgb(229 231 235);
-  background: linear-gradient(90deg, rgb(249 250 251), rgb(255 255 255));
+  border-bottom: 1px solid var(--planner-line, rgb(229 231 235));
+  background: linear-gradient(90deg, var(--planner-subtle, rgb(249 250 251)), var(--planner-base, rgb(255 255 255)));
   padding: 10px 12px 8px;
 }
 
 .year-hover-card-kicker {
-  color: rgb(107 114 128);
+  color: var(--planner-muted, rgb(107 114 128));
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -240,7 +240,7 @@ defineExpose({ setHoverCard, moveHoverCard, scheduleClearHoverCard, clearHoverCa
 
 .year-hover-card-title {
   margin-top: 4px;
-  color: rgb(17 24 39);
+  color: var(--planner-text, rgb(17 24 39));
   font-size: 13px;
   font-weight: 700;
   line-height: 1.2;
@@ -248,7 +248,7 @@ defineExpose({ setHoverCard, moveHoverCard, scheduleClearHoverCard, clearHoverCa
 
 .year-hover-card-subtitle {
   margin-top: 3px;
-  color: rgb(75 85 99);
+  color: var(--planner-muted, rgb(75 85 99));
   font-size: 11px;
   font-weight: 500;
   line-height: 1.2;
@@ -295,8 +295,8 @@ defineExpose({ setHoverCard, moveHoverCard, scheduleClearHoverCard, clearHoverCa
 }
 
 .year-hover-card-badge-gray {
-  background: rgb(243 244 246);
-  color: rgb(55 65 81);
+  background: var(--planner-raised, rgb(243 244 246));
+  color: var(--planner-text, rgb(55 65 81));
 }
 
 .year-hover-card-grid {
@@ -307,7 +307,7 @@ defineExpose({ setHoverCard, moveHoverCard, scheduleClearHoverCard, clearHoverCa
 }
 
 .year-hover-card-label {
-  color: rgb(107 114 128);
+  color: var(--planner-muted, rgb(107 114 128));
   font-size: 10px;
   font-weight: 700;
   line-height: 1.2;
@@ -315,7 +315,7 @@ defineExpose({ setHoverCard, moveHoverCard, scheduleClearHoverCard, clearHoverCa
 }
 
 .year-hover-card-value {
-  color: rgb(31 41 55);
+  color: var(--planner-text, rgb(31 41 55));
   font-size: 11px;
   font-weight: 600;
   line-height: 1.2;

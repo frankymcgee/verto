@@ -41,6 +41,7 @@
           side="bottom"
           align="end"
           :options="[
+            ...themeOptions,
             {
               label: 'Reload Planner',
               onClick: reloadPlanner,
@@ -89,6 +90,8 @@ import { usePlannerSettings } from "../utils/settings";
 import { computed } from "vue";
 import { Icon, Dropdown, Avatar, createResource } from "frappe-ui";
 
+import { themeChoices, usePlannerTheme } from "../utils/plannerTheme";
+
 import Apps from "./Apps.vue";
 import { User } from "../views/Home.vue";
 import { goTo, raiseToast } from "../utils/index.js";
@@ -110,6 +113,20 @@ function translate(value: string) {
 function reloadPlanner() {
   window.location.reload();
 }
+
+const { themePreference, themeSaving, themeError, setTheme } = usePlannerTheme();
+const themeOptions = computed(() => [{
+  group: "Theme",
+  options: themeChoices.map(choice => ({
+    label: choice,
+    selected: themePreference.value === choice,
+    disabled: themeSaving.value,
+    onClick: async () => {
+      await setTheme(choice);
+      if (themeError.value) raiseToast("error", themeError.value);
+    },
+  })),
+}]);
 
 const settings = usePlannerSettings();
 

@@ -15,8 +15,10 @@
 </template>
 
 <script setup lang="ts">
-import { watch } from "vue";
+import { computed, onBeforeUnmount, watch } from "vue";
 import { usePlannerBootstrap } from "../utils/bootstrap";
+
+import { installPlannerTheme } from "../utils/plannerTheme";
 
 import NavBar from "../components/NavBar.vue";
 import MonthView from "./MonthView.vue";
@@ -25,9 +27,15 @@ export type User = {
   [K in "name" | "first_name" | "full_name" | "user_image"]: string;
 } & {
   roles: string[];
+  theme_preference?: string;
 };
 
 const bootstrap = usePlannerBootstrap();
+const themeBoot = computed(() => ({
+  user: bootstrap.data?.user?.name || "",
+  theme_preference: bootstrap.data?.user?.theme_preference,
+}));
+onBeforeUnmount(installPlannerTheme(themeBoot));
 watch(() => bootstrap.error, (error: any) => {
   if (error?.status === 401 || error?.exc_type === "AuthenticationError") {
     window.location.href = "/login?redirect-to=%2Fplanner";

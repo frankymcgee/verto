@@ -125,6 +125,10 @@ feature requests or abandoned approaches as implemented functionality.
 - Generate current-site Desk links with `/desk`. Normalize stored `/app` links
   when opening browser drawers, preserving queries/fragments and unrelated routes.
 
+- Mobile and Planner share the signed-in user's Desk theme. Preserve automatic
+  system updates and same-account tab synchronisation. Use semantic colour tokens
+  for new Planner surfaces and status badges.
+
 ## Verification
 
 - Run `ruff check .` using the version pinned in `ruff.toml`. The Python

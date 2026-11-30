@@ -19,6 +19,16 @@ const checkError = ref(false)
 const customer = ref(lastScope.customer)
 const site = ref(lastScope.site)
 const mobilisationDate = ref(lastScope.mobilisationDate)
+function statusColor(status, validity = false) {
+  if (['Rejected', 'Expired', 'Missing', 'Evidence missing', 'Expiry missing', 'Not yet valid',
+    'Credential unavailable', 'Action required', 'Employee inactive'].includes(status)) {
+    return 'bg-surface-red-1 text-ink-red-7'
+  }
+  if (['Pending Verification', 'Expiring Soon'].includes(status)) return 'bg-surface-amber-1 text-ink-amber-8'
+  if (['Verified', 'Ready', 'Valid'].includes(status) && !validity) return 'bg-surface-green-1 text-ink-green-7'
+  return 'bg-surface-gray-2 text-ink-gray-6'
+}
+
 const fields = {
   name: 'Employee ID', company: 'Company', department: 'Department', designation: 'Designation',
   employment_type: 'Employment type', branch: 'Branch', status: 'Employment status',
@@ -97,7 +107,11 @@ onMounted(loadProfile)
           <ul v-else class="max-h-96 divide-y overflow-y-auto">
             <li v-for="record in records" :key="record.name" class="py-2 text-sm">
               <div class="font-medium">{{ record.credential }}</div>
-              <div>{{ [record.category, record.verification, record.validity, record.expiry_date].filter(Boolean).join(' · ') }}</div>
+              <div v-if="record.category || record.expiry_date" class="text-ink-gray-6">{{ [record.category, record.expiry_date].filter(Boolean).join(' · ') }}</div>
+              <div class="mt-1 flex flex-wrap gap-2">
+                <span v-if="record.verification" class="rounded-full px-2 py-1 text-xs-medium" :class="statusColor(record.verification)">{{ record.verification }}</span>
+                <span v-if="record.validity" class="rounded-full px-2 py-1 text-xs-medium" :class="statusColor(record.validity, true)">{{ record.validity }}</span>
+              </div>
             </li>
           </ul>
         </TabsContent>
@@ -114,10 +128,16 @@ onMounted(loadProfile)
           </form>
           <p v-if="checkError" role="alert">Readiness could not be checked. Verify your access and the selected details.</p>
           <div v-if="readiness" class="space-y-2" aria-live="polite">
-            <p class="text-sm-semibold">{{ readiness.status }} · {{ readiness.date }}</p>
+            <p class="flex flex-wrap items-center gap-2 text-sm">
+              <span class="rounded-full px-2 py-1 text-xs-semibold" :class="statusColor(readiness.status)">{{ readiness.status }}</span>
+              <span class="text-ink-gray-6">{{ readiness.date }}</span>
+            </p>
             <ul class="max-h-64 divide-y overflow-y-auto">
               <li v-for="item in readiness.requirements" :key="item.name" class="py-2 text-sm">
-                <div class="font-medium">{{ item.credential }} · {{ item.status }}</div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-medium">{{ item.credential }}</span>
+                  <span class="rounded-full px-2 py-1 text-xs-medium" :class="statusColor(item.status)">{{ item.status }}</span>
+                </div>
                 <div>{{ item.kind }} · {{ item.site || 'Customer-wide' }}<span v-if="item.expiry_date"> · Expires {{ item.expiry_date }}</span></div>
               </li>
             </ul>
