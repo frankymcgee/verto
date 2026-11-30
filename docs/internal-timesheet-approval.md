@@ -2,7 +2,7 @@
 
 Open **Timesheet → Internal Review**, or select records in the list and choose
 **Actions → Review & Approve Selected**. The dedicated Desk page is
-`/app/internal-timesheet-approval`. Existing Timesheet list actions are retained.
+`/desk/internal-timesheet-approval`. Existing Timesheet list actions are retained.
 
 The page defaults to the last completed Monday–Sunday week. Leave Project blank
 to see everyone across projects, choose a project to narrow the view, or include
@@ -69,6 +69,49 @@ System Managers can inspect **Verto Internal Timesheet Approval** for each batch
 approver, server approval time, signature method/image, selected records, reviewed
 hours/flags and exception note. The audit has no user write permissions.
 
+## Email after signing
+
+After **Approve selected timesheets** succeeds, Verto prepares **one email with
+all newly verified Timesheet PDFs from that signing action**. It uses the same
+**Verto Mobile Settings → Email Recipients**, BCC list, Reply-To, header and
+footer as the scheduled internal verification email. Project client recipient
+lists are not used for this internal confirmation.
+
+For example, selecting and signing 25 pending Timesheets produces one email with
+25 **Weekly Timesheet** PDFs containing the internal signature. The selection can
+span projects or weeks and can contain both Draft and Submitted Timesheets. It
+does not submit drafts or change client signatures. Records already internally
+approved, records left unselected and cancelled records are excluded. Signing a
+later selection produces its own batch; historical approved sheets are not added
+again. Repeating a completed signing request creates no new email.
+
+The audit stores the signed document snapshots and email settings in the same
+transaction as the approval. PDF preparation starts on the long queue only after
+that transaction commits, so the review page does not wait for every PDF. Later
+edits cannot change the Timesheet values or internal signatures in the saved
+batch. The page reports that the email is **being prepared**, not that delivery
+has already completed.
+
+All PDFs must render successfully before the single email is added to **Email
+Queue**. A failed PDF or unavailable outgoing account leaves approval intact and
+records the preparation failure; no incomplete batch is sent. The stored Email
+Queue link prevents a repeated worker or retry from creating another email.
+
+System Managers can open the approval audit to check **Email Status**, recipients,
+the Email Queue link and any preparation error. **Pending** means PDF preparation
+is waiting or in progress; **Queued** means Email Queue owns delivery, whose status
+can be checked using the link. For **Failed** or **Not Configured**, correct the
+reported problem and use **Retry Verified Timesheet Email** on the audit. A retry retains the signed
+Timesheet snapshots and uses the current internal email settings. Once a queue
+entry exists, delivery errors are handled through that existing Email Queue
+record instead of creating a duplicate.
+
+If no verification recipients are configured, the Timesheets are still approved
+and the review page displays a warning. Configure the recipients and retry the
+audit email; there is no need to sign again. A five-minute reconciliation job
+recovers pending batches if the initial background enqueue could not run. Old
+approval audits default to **Not Requested** and are not emailed retrospectively.
+
 ## Access and update
 
 The page/API require **System Manager**, **Accounts Manager**, **HR Manager**,
@@ -79,13 +122,18 @@ does not grant access to otherwise restricted Timesheets.
 The existing per-record `approve_timesheet_with_signature` action remains for
 clean records. It uses the same checks, records an audit and uses the session's
 approver identity. Flagged records direct the user to the consolidated page.
-Neither API explicitly commits midway through approval or sends client email.
+Neither API explicitly commits midway through approval or sends client approval
+requests. Both use the same internal confirmation process for new approvals.
 
 Update Verto normally with migration and a rebuild, then reload Desk. Migration
 creates the standard Desk Page and audit DocType, and setup attaches the Verto
 manager role after its creation on fresh installations. No Web Page or existing
 Timesheet Client Script replacement is required.
 
-The new feature is version **16.3.51**. CI covers validation, access, typed/drawn
+The consolidated review was introduced in **16.3.51**; the signed-batch internal
+email is available from **16.3.167**. Migration adds the audit's delivery fields
+and pending-batch reconciliation job. Ensure the normal long-queue and email
+workers are running after the update. CI covers validation, access, typed/drawn
 signing, stale data, rollback, source privacy, changed-content invalidation, real
-database signature/audit writes, UI rendering and preservation of list actions.
+database signature/audit writes, batch email preparation, duplicate prevention,
+UI rendering and preservation of list actions.

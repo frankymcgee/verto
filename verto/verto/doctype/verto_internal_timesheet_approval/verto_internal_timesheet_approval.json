@@ -12,7 +12,13 @@
   "signature",
   "timesheet_names",
   "review_note",
-  "review_details"
+  "review_details",
+  "email_section",
+  "email_status",
+  "email_recipients",
+  "email_queue",
+  "email_error",
+  "email_snapshot"
  ],
  "fields": [
   {
@@ -76,6 +82,49 @@
    "read_only": 1,
    "options": "JSON",
    "reqd": 1
+  },
+  {
+   "fieldname": "email_section",
+   "fieldtype": "Section Break",
+   "label": "Verified Timesheet Email"
+  },
+  {
+   "fieldname": "email_status",
+   "fieldtype": "Select",
+   "label": "Email Status",
+   "read_only": 1,
+   "default": "Not Requested",
+   "options": "Not Requested\nPending\nNot Configured\nQueued\nFailed",
+   "in_list_view": 1,
+   "description": "Queued means the email was prepared. Open Email Queue to check its delivery status."
+  },
+  {
+   "fieldname": "email_recipients",
+   "fieldtype": "Small Text",
+   "label": "Email Recipients",
+   "read_only": 1
+  },
+  {
+   "fieldname": "email_queue",
+   "fieldtype": "Link",
+   "label": "Email Queue",
+   "options": "Email Queue",
+   "read_only": 1
+  },
+  {
+   "fieldname": "email_error",
+   "fieldtype": "Small Text",
+   "label": "Email Preparation Error",
+   "read_only": 1
+  },
+  {
+   "fieldname": "email_snapshot",
+   "fieldtype": "Code",
+   "label": "Verified Timesheet Email Snapshot",
+   "options": "JSON",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
   }
  ],
  "permissions": [

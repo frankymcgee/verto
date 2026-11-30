@@ -99,6 +99,7 @@ jobs:
           python3 -m unittest discover -s ../tests -p 'test_mobile_theme.py'
           python3 -m unittest discover -s ../tests -p 'test_handover_draft.py'
           python3 -m unittest discover -s ../tests -p 'test_timesheet_exceptions.py'
+          python3 -m unittest discover -s ../tests -p 'test_internal_timesheet_email.py'
           yarn test:ui tests/my-profile.test.js tests/my-qualifications.test.js
           python3 -m unittest discover -s ../tests -p 'test_mobile_profile.py'
           python3 -m unittest discover -s ../tests -p 'test_mobile_qualifications.py'
