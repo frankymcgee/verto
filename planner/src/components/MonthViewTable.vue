@@ -50,9 +50,10 @@
                 size="2xl"
               />
               <div class="flex flex-col ml-2 my-0.5 truncate">
-                <div class="truncate text-base-medium">
-                  {{ employee.employee_name }}
-                </div>
+                <button type="button" class="block max-w-full truncate text-left underline-offset-2 hover:underline text-base-medium"
+                    @click.stop="profileEmployee = { name: employee.name, label: employee.employee_name }">
+                    {{ employee.employee_name }}
+                  </button>
                 <div class="mt-auto text-xs text-gray-500 truncate">
                   {{ employee.designation }}
                 </div>
@@ -267,6 +268,7 @@
     :company="employeeFilters.company"
     @fetchEvents="void events.fetch().catch(() => {})"
   />
+  <EmployeeProfileDialog v-if="profileEmployee" :key="profileEmployee.name" :employee="profileEmployee" @close="profileEmployee = null" />
   <ShiftAssignmentDialog
     v-model="showShiftAssignmentDialog"
     :isDialogOpen="showShiftAssignmentDialog"
@@ -281,6 +283,7 @@
 </template>
 
 <script setup lang="ts">
+import EmployeeProfileDialog from "./EmployeeProfileDialog.vue";
 import { coalesceResource } from "../utils/coalesceResource";
 import { ref, computed, watch, onBeforeUnmount } from "vue";
 import colors from "tailwindcss/colors";
@@ -602,6 +605,7 @@ const sortShiftsByStartTime = (
       a.start_time.localeCompare(b.start_time),
     );
 };
+const profileEmployee = ref<{ name: string; label: string } | null>(null);
 </script>
 
 <style>

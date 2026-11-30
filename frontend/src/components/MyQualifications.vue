@@ -8,7 +8,7 @@ import { serverReachable } from '../lib/connection'
 import { acquireFormActivity } from '../pwa/formActivity'
 
 type Qualification = {
-  name: string; qualification: string; qualification_category?: string
+  name: string; qualification: string; qualification_category?: string; induction?: string
   certificate_number?: string; issuing_authority?: string; issue_date?: string; expiry_date?: string
   does_not_expire: boolean | number; evidence?: string; evidence_url?: string
   verification_status: string; validity_status: string; verified_by?: string; verified_on?: string
@@ -16,7 +16,7 @@ type Qualification = {
   expiry_warning_days?: number; pending_renewal?: boolean; renewal_of?: string
 }
 type QualificationOption = {
-  name: string; label: string; qualification_category?: string
+  name: string; label: string; qualification_category?: string; induction?: string
   requires_evidence: boolean | number; has_expiry: boolean | number
   default_validity_months: number; expiry_warning_days: number
 }
@@ -31,6 +31,7 @@ const loading = ref(true)
 const loadError = ref('')
 const filter = ref('all')
 const category = ref('')
+const credentialType = ref('')
 const search = ref('')
 const editing = ref(false)
 const saving = ref(false)
@@ -56,7 +57,7 @@ const selectedCurrent = computed(() => data.value?.records.find(item => item.qua
 const pendingTypes = computed(() => new Set((data.value?.records || [])
   .filter(item => item.verification_status === 'Pending Verification').map(item => item.qualification)))
 const options = computed(() => (data.value?.options || []).map(item => ({
-  value: item.name, label: item.label || item.name,
+  value: item.name, label: item.induction ? `${item.label} — ${item.induction}` : item.label || item.name,
   description: pendingTypes.value.has(item.name) ? 'Already awaiting verification' : item.qualification_category || 'Other',
   disabled: pendingTypes.value.has(item.name),
 })))
@@ -77,11 +78,12 @@ const totals = computed(() => ({
   pending: (data.value?.records || []).filter(pending).length,
 }))
 const records = computed(() => (data.value?.records || []).filter(row => {
+  if (credentialType.value && Boolean(row.induction) !== (credentialType.value === 'induction')) return false
   if (category.value && (row.qualification_category || 'Other') !== category.value) return false
   if (filter.value === 'attention' && !needsRenewal(row)) return false
   if (filter.value === 'pending' && !pending(row)) return false
   if (filter.value === 'history' && !history(row)) return false
-  return !search.value.trim() || [row.qualification, row.qualification_category, row.certificate_number, row.issuing_authority]
+  return !search.value.trim() || [row.qualification, row.qualification_category, row.certificate_number, row.issuing_authority, row.induction]
     .join(' ').toLocaleLowerCase().includes(search.value.trim().toLocaleLowerCase())
 }).sort((a, b) => {
   const rank = (row: Qualification) => history(row) ? 4 : row.validity_status === 'Expired' ? 0 : needsRenewal(row) ? 1 : pending(row) ? 2 : 3
@@ -318,10 +320,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="space-y-4" aria-label="Qualifications and competencies" :aria-busy="loading || saving">
+  <section class="space-y-4" aria-label="Qualifications, competencies and inductions" :aria-busy="loading || saving">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div class="min-w-0 flex-1 basis-52">
-        <h2 class="text-lg-semibold text-ink-gray-9">Qualifications &amp; competencies</h2>
+        <h2 class="text-lg-semibold text-ink-gray-9">Qualifications, competencies &amp; inductions</h2>
         <p class="mt-1 text-sm text-ink-gray-6">View your records and renewal dates. New records require verification by authorised staff.</p>
       </div>
       <div class="flex flex-wrap gap-2">
@@ -329,7 +331,7 @@ onBeforeUnmount(() => {
         <Button v-if="data?.can_submit && data.options.length" variant="solid" :disabled="editing || loading" @click="start()">Add new</Button>
       </div>
     </div>
-    <p v-if="loading" role="status" class="py-6 text-sm text-ink-gray-6">Loading qualifications and competencies…</p>
+    <p v-if="loading" role="status" class="py-6 text-sm text-ink-gray-6">Loading your credentials…</p>
     <div v-else-if="loadError" class="space-y-3 rounded-7 border border-outline-gray-1 bg-surface-base p-4">
       <p role="alert" class="text-sm text-ink-red-7">{{ loadError }}</p>
       <Button variant="subtle" @click="load">Try again</Button>
@@ -338,21 +340,21 @@ onBeforeUnmount(() => {
       <p v-if="!data.employee" class="text-sm text-ink-gray-6">No employee record is linked to your account.</p>
       <template v-else>
         <p v-if="!data.can_submit" class="rounded-7 bg-surface-gray-1 p-3 text-sm text-ink-gray-6">Your records are available to view. Contact your administrator to submit an update.</p>
-        <p v-else-if="!data.options.length" class="rounded-7 bg-surface-gray-1 p-3 text-sm text-ink-gray-6">No qualifications or competencies are available to select. Ask your administrator to add the required type.</p>
+        <p v-else-if="!data.options.length" class="rounded-7 bg-surface-gray-1 p-3 text-sm text-ink-gray-6">No credentials are available to select. Ask your administrator to add the required type.</p>
         <p v-if="!serverReachable" role="status" class="text-sm text-ink-amber-8">A connection is needed to submit. Keep this page open to retain your entries and selected file.</p>
         <p v-if="success" role="status" class="rounded-7 bg-surface-green-1 p-3 text-sm text-ink-green-7">{{ success }}</p>
 
         <form v-if="editing" ref="editor" tabindex="-1" class="space-y-4 rounded-7 border border-outline-gray-2 bg-surface-base p-4 outline-none" @submit.prevent="submit">
           <div class="flex items-start justify-between gap-3">
             <div>
-              <h3 class="text-base-semibold text-ink-gray-9">{{ selectedCurrent ? 'Submit a renewal' : 'Add a qualification or competency' }}</h3>
+              <h3 class="text-base-semibold text-ink-gray-9">{{ selectedCurrent ? 'Submit a renewal' : 'Add a credential' }}</h3>
               <p class="mt-1 text-sm text-ink-gray-6">Your submission will be marked Pending Verification.</p>
             </div>
             <Button type="button" variant="ghost" :disabled="saving" @click="cancel">{{ unconfirmedPayload ? 'Close' : 'Cancel' }}</Button>
           </div>
           <p v-if="unconfirmedPayload" role="status" class="rounded-7 bg-surface-amber-1 p-3 text-sm text-ink-amber-8">This record may already have been received. Its original details are locked until you retry the same submission and confirm the result.</p>
-          <FormControl v-model="form.qualification" type="combobox" label="Qualification / competency" :options="options" placeholder="Search available types" :disabled="fieldsLocked" required />
-          <p v-if="selectedOption" class="text-xs text-ink-gray-6">Category: {{ selectedOption.qualification_category || 'Other' }}</p>
+          <FormControl v-model="form.qualification" type="combobox" label="Qualification, competency or induction" :options="options" placeholder="Search available types" :disabled="fieldsLocked" required />
+          <p v-if="selectedOption" class="text-xs text-ink-gray-6">{{ selectedOption.induction || selectedOption.qualification_category || 'Other' }}</p>
           <p v-if="selectedCurrent" class="rounded-7 bg-surface-gray-1 p-3 text-sm text-ink-gray-7">Your existing record stays in place while this renewal is reviewed. Add the new dates and supporting evidence.</p>
           <div class="grid gap-4 sm:grid-cols-2">
             <FormControl v-model="form.certificate_number" label="Certificate / licence number" :disabled="fieldsLocked" :maxlength="140" />
@@ -361,7 +363,7 @@ onBeforeUnmount(() => {
             <FormControl v-if="selectedOption?.has_expiry && !form.does_not_expire" v-model="form.expiry_date" type="date" label="Expiry date" :disabled="fieldsLocked" :typeable="false" required />
           </div>
           <FormControl v-if="selectedOption?.has_expiry" v-model="form.does_not_expire" type="checkbox" label="This record does not expire" :disabled="fieldsLocked" />
-          <p v-else-if="selectedOption" class="text-sm text-ink-gray-6">This qualification or competency does not expire.</p>
+          <p v-else-if="selectedOption" class="text-sm text-ink-gray-6">This credential does not expire.</p>
           <div class="space-y-2">
             <label for="qualification-evidence" class="block text-sm-medium text-ink-gray-7">Supporting evidence {{ selectedOption?.requires_evidence ? '(required)' : '(optional)' }}</label>
             <input id="qualification-evidence" type="file" :accept="acceptedFiles" :disabled="fieldsLocked" aria-describedby="qualification-evidence-help" class="block w-full min-w-0 rounded border border-outline-gray-2 bg-surface-base px-3 py-2 text-sm text-ink-gray-7" @change="selectFile" />
@@ -390,13 +392,14 @@ onBeforeUnmount(() => {
           <FormControl v-model="category" type="select" label="Category" :options="categories" />
           <FormControl v-model="filter" type="select" label="Show" :options="filters" />
         </div>
-        <p v-if="!data.records.length" class="rounded-7 border border-outline-gray-1 bg-surface-base p-5 text-sm text-ink-gray-6">No qualifications or competencies have been added to your profile yet.</p>
+        <FormControl v-if="data.records.some(row => row.induction)" v-model="credentialType" type="select" label="Credential type" :options="[{ label: 'All credentials', value: '' }, { label: 'Inductions', value: 'induction' }, { label: 'Qualifications and competencies', value: 'qualification' }]" />
+        <p v-if="!data.records.length" class="rounded-7 border border-outline-gray-1 bg-surface-base p-5 text-sm text-ink-gray-6">No credentials have been added to your profile yet.</p>
         <p v-else-if="!records.length" class="py-5 text-sm text-ink-gray-6">No records match these filters.</p>
         <ul v-else class="space-y-3" aria-label="Qualification records">
           <li v-for="row in records" :key="row.name" class="space-y-3 rounded-7 border border-outline-gray-1 bg-surface-base p-4" :data-qualification="row.name">
             <div>
               <h3 class="break-words text-base-semibold text-ink-gray-9">{{ row.qualification }}</h3>
-              <p class="mt-1 text-xs text-ink-gray-6">{{ row.qualification_category || 'Other' }}</p>
+              <p class="mt-1 text-xs text-ink-gray-6">{{ row.induction || row.qualification_category || 'Other' }}</p>
             </div>
             <div class="flex flex-wrap gap-2 text-xs-medium">
               <span class="rounded-full px-2 py-1" :class="verificationClass(row)">{{ row.verification_status || 'Pending Verification' }}</span>

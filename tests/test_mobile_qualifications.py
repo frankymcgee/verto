@@ -76,6 +76,7 @@ class TestMobileQualifications(unittest.TestCase):
         }))
         self.credentials = self.load("verto.api.qualifications", "verto/api/qualifications.py")
         self.profile = self.load("verto.api.mobile.profile", "verto/api/mobile/profile.py")
+        self.mobilisation = self.load("verto.api.mobilisation", "verto/api/mobilisation.py")
         self.api = self.load("verto.api.mobile.qualifications", "verto/api/mobile/qualifications.py")
         self.evidence_guard = self.load("qualification_evidence_under_test", "verto/api/qualification_evidence.py")
         self.skill = AttrDict(name="First Aid", skill_name="First Aid", is_qualification=1,
@@ -85,7 +86,8 @@ class TestMobileQualifications(unittest.TestCase):
             category="Certification", requires_evidence=True, has_expiry=True,
             default_validity_months=12, expiry_warning_days=60)
         self.credentials._get_rules = Mock(side_effect=lambda names: {name: self.rules for name in names if name == "First Aid"})
-        self.frappe.get_all = Mock(return_value=[self.skill])
+        self.inductions = []
+        self.frappe.get_all = Mock(side_effect=lambda doctype, **kwargs: self.inductions if doctype == self.mobilisation.REQUIREMENT else [self.skill])
         self.employee = AttrDict(doctype="Employee", name="EMP-001", employee_name="Worker",
             user_id=self.frappe.session.user, status="Active", qualifications=[], bank_ac_no="secret")
         self.employee.meta = SimpleNamespace(has_field=lambda field: field == "qualifications")
@@ -100,6 +102,49 @@ class TestMobileQualifications(unittest.TestCase):
         self.frappe.get_doc = Mock(side_effect=self.get_doc)
         self.frappe.db = SimpleNamespace(exists=Mock(side_effect=self.exists), get_value=Mock(side_effect=self.get_value))
         self.upload = self.make_file()
+
+    def test_induction_options_require_private_evidence_and_respect_disabled_configuration(self):
+        self.inductions.append(AttrDict(credential="First Aid", customer="Example", site="Site A", enabled=1))
+        self.assertEqual(self.api.get_my_qualifications()["options"][0]["induction"], "Example · Site A")
+        with self.assertRaisesRegex(ValidationError, "Upload the certificate"):
+            self.submit(evidence=None)
+        self.inductions[0].enabled = 0
+        self.assertEqual(self.api.get_my_qualifications()["options"], [])
+        with self.assertRaisesRegex(ValidationError, "no longer available"):
+            self.submit()
+
+    def test_readiness_uses_current_verified_certificate_through_requested_date(self):
+        current = AttrDict(is_current=1, verification_status="Verified", expiry_date="2026-12-15",
+                           evidence="/private/files/current.pdf")
+        renewal = AttrDict(is_current=0, verification_status="Pending Verification")
+        status = self.mobilisation.credential_status
+        options = {"evidence_required": True, "evidence_urls": {current.evidence}}
+        self.assertEqual(status([renewal], self.rules, getdate(), **options), "Pending Verification")
+        self.assertEqual(status([current, renewal], self.rules, getdate("2026-12-15"), **options), "Expiring Soon")
+        self.assertEqual(status([current, renewal], self.rules, getdate("2026-12-16"), **options), "Expired")
+        self.assertEqual(status([current], self.rules, getdate(), evidence_required=True), "Evidence missing")
+
+    def test_readiness_combines_customer_and_selected_site_requirements(self):
+        self.employee.check_permission = Mock()
+        self.employee.apply_fieldlevel_read_permissions = Mock()
+        original_get_doc = self.frappe.get_doc.side_effect
+        self.frappe.get_doc.side_effect = lambda doctype, name: (
+            original_get_doc(doctype, name) if doctype == "Employee" else SimpleNamespace(check_permission=Mock())
+        )
+        self.frappe.get_list = Mock(return_value=[
+            AttrDict(name="CUSTOMER", credential="First Aid", site=None, kind="Qualification"),
+            AttrDict(name="SITE-A", credential="Site A Induction", site="Site A", kind="Induction"),
+            AttrDict(name="SITE-B", credential="Site B Induction", site="Site B", kind="Induction"),
+        ])
+        self.frappe.db.count = Mock(return_value=3)
+        result = self.mobilisation.get_employee_profile("EMP-001", customer="Example", site="Site A")
+        self.assertEqual(result["readiness"]["status"], "Action required")
+        self.assertEqual([item.name for item in result["readiness"]["requirements"]], ["CUSTOMER", "SITE-A"])
+        self.assertNotIn("bank_ac_no", result["profile"])
+        self.employee.check_permission.assert_called_once_with("read")
+        self.frappe.db.count.return_value = 4
+        with self.assertRaises(PermissionError):
+            self.mobilisation.get_employee_profile("EMP-001", customer="Example", site="Site A")
 
     def load(self, name, path):
         spec = importlib.util.spec_from_file_location(name, ROOT / path)

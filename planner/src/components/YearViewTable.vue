@@ -461,9 +461,10 @@
                 @mouseleave="() => scheduleClearHoverCard()"
               >
                 <div class="px-2 leading-tight">
-                  <div class="truncate text-xs-semibold text-gray-800" :title="employeeTitle(employee)">
+                  <button type="button" class="block max-w-full truncate text-left underline-offset-2 hover:underline text-xs-semibold text-gray-800"
+                    @click.stop="profileEmployee = { name: employee.name, label: employeeDisplayName(employee) }">
                     {{ employeeDisplayName(employee) }}
-                  </div>
+                  </button>
                   <div class="truncate text-[10px] text-gray-500" :title="employeeSubline(employee)">
                     {{ employeeSubline(employee) }}
                   </div>
@@ -525,6 +526,7 @@
 
   <YearHoverCard ref="yearHoverCard" />
 
+  <EmployeeProfileDialog v-if="profileEmployee" :key="profileEmployee.name" :employee="profileEmployee" @close="profileEmployee = null" />
   <ShiftAssignmentDialog
     v-model="showShiftAssignmentDialog"
     :isDialogOpen="showShiftAssignmentDialog"
@@ -558,6 +560,7 @@
 </template>
 
 <script setup lang="ts">
+import EmployeeProfileDialog from "./EmployeeProfileDialog.vue";
 import { htmlToPlainText } from '../utils/plainText'
 import { coalesceResource } from "../utils/coalesceResource";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -3311,6 +3314,7 @@ async function refreshLiveProjectDetails() {
   if (showProjectSpanDialog.value) await projectSpanDialog.value?.refreshLive()
 }
 defineExpose({ events, scrollToToday, liveBusy, refreshLiveProjectDetails })
+const profileEmployee = ref<{ name: string; label: string } | null>(null);
 </script>
 
 <style scoped>

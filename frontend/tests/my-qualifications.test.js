@@ -49,7 +49,7 @@ async function chooseFile(file = new File(['evidence'], 'certificate.pdf', { typ
 }
 async function fillSubmission() {
   await click('Add new')
-  await setField('Qualification / competency', 'Working at heights')
+  await setField('Qualification, competency or induction', 'Working at heights')
   await setField('Certificate / licence number', 'NEW-123')
   await setField('Issue date', '2026-11-30')
   await setField('Expiry date', '2028-11-30')
@@ -235,7 +235,7 @@ describe('My qualifications and competencies', () => {
   it('validates required evidence, expiry order and site upload limits before writing', async () => {
     await render(payload({ records: [], max_file_size: 6 }))
     await click('Add new')
-    await setField('Qualification / competency', 'Working at heights')
+    await setField('Qualification, competency or induction', 'Working at heights')
     await wrapper.get('form').trigger('submit')
     expect(wrapper.get('[role="alert"]').text()).toContain('supporting evidence')
     await chooseFile(new File(['too large'], 'certificate.pdf', { type: 'application/pdf' }))
@@ -278,7 +278,7 @@ describe('My qualifications and competencies', () => {
   it('supports non-expiring options without requiring an expiry date or optional evidence', async () => {
     await render(payload({ records: [], options: [option({ has_expiry: 0, requires_evidence: 0 })] }))
     await click('Add new')
-    await setField('Qualification / competency', 'Working at heights')
+    await setField('Qualification, competency or induction', 'Working at heights')
     expect(field('Expiry date')).toBeUndefined()
     mocks.api.mockResolvedValueOnce({ message: { record: record({ verification_status: 'Pending Verification', does_not_expire: 1 }), created: true } })
     await wrapper.get('form').trigger('submit')

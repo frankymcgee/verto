@@ -20,6 +20,7 @@ from frappe.utils import cint, date_diff, getdate, today
 
 from verto.api import qualifications as credentials
 from verto.api.mobile.profile import get_user_employee, require_login
+from verto.api.mobilisation import mobile_inductions
 
 
 ALLOWED_FIELDS = frozenset((
@@ -83,7 +84,23 @@ def _options():
         "Skill", filters={"is_qualification": 1}, fields=list(SKILL_FIELDS),
         order_by="skill_name asc, name asc",
     )
-    return [dict(row, label=row.skill_name or row.name) for row in rows]
+    inductions = mobile_inductions()
+    return [
+        dict(
+            row, label=row.skill_name or row.name,
+            induction=_induction_label(inductions.get(row.name)),
+            requires_evidence=1 if row.name in inductions else row.requires_evidence,
+        )
+        for row in rows if row.name not in inductions or cint(inductions[row.name].enabled)
+    ]
+
+
+def _induction_label(requirement):
+    if not requirement:
+        return None
+    if requirement.site:
+        return f"{requirement.customer} · {requirement.site}"
+    return _("Customer-wide: {0}").format(requirement.customer)
 
 
 def _record(row, rules=None):
@@ -124,7 +141,11 @@ def get_my_qualifications():
         return result
     rows = employee.get(credentials.QUALIFICATIONS_FIELD) or []
     rules = credentials._get_rules(row.qualification for row in rows if row.qualification)
-    result["records"] = [_record(row, rules.get(row.qualification)) for row in rows]
+    inductions = mobile_inductions()
+    result["records"] = [
+        dict(_record(row, rules.get(row.qualification)), induction=_induction_label(inductions.get(row.qualification)))
+        for row in rows
+    ]
     result["can_submit"] = employee.status == "Active"
     if result["can_submit"]:
         result["options"] = _options()
@@ -221,7 +242,8 @@ def submit_qualification(data, request_id):
     for row in rows:
         if row.get("mobile_request_id") == submission_key:
             rules = credentials._get_rules([row.qualification]).get(row.qualification)
-            return {"record": _record(row, rules), "created": False}
+            induction = mobile_inductions().get(row.qualification)
+            return {"record": dict(_record(row, rules), induction=_induction_label(induction)), "created": False}
 
     rules = credentials._get_rules([values["qualification"]]).get(values["qualification"])
     if not rules or not rules.is_qualification:
@@ -229,7 +251,10 @@ def submit_qualification(data, request_id):
     current = next((row for row in rows if row.qualification == rules.name and cint(row.is_current)), None)
     if any(row.qualification == rules.name and row.get("verification_status") == "Pending Verification" for row in rows):
         frappe.throw(_("This qualification already has a submission awaiting verification."), frappe.ValidationError)
-    if rules.requires_evidence and not values.get("evidence"):
+    induction = mobile_inductions().get(rules.name)
+    if induction and not cint(induction.enabled):
+        frappe.throw(_("This induction is no longer available for submission."), frappe.ValidationError)
+    if (rules.requires_evidence or induction) and not values.get("evidence"):
         frappe.throw(_("Upload the certificate or supporting evidence."), frappe.ValidationError)
     file = _owned_evidence(values.get("evidence"))
     row = employee.append(credentials.QUALIFICATIONS_FIELD, {
@@ -249,7 +274,7 @@ def submit_qualification(data, request_id):
         file.attached_to_name = employee.name
         file.attached_to_field = credentials.QUALIFICATIONS_FIELD
         file.save(ignore_permissions=True)
-    return {"record": _record(row, rules), "created": True}
+    return {"record": dict(_record(row, rules), induction=_induction_label(induction)), "created": True}
 
 
 def _filename(value, allowed_extensions):

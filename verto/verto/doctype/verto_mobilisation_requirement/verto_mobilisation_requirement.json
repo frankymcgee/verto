@@ -1,0 +1,91 @@
+{
+ "doctype": "DocType",
+ "name": "Verto Mobilisation Requirement",
+ "module": "Verto",
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "field_order": [
+  "customer",
+  "site",
+  "credential",
+  "kind",
+  "enabled"
+ ],
+ "fields": [
+  {
+   "fieldname": "customer",
+   "label": "Customer",
+   "fieldtype": "Link",
+   "options": "Customer",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "site",
+   "label": "Site location",
+   "fieldtype": "Link",
+   "options": "Shift Location",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "credential",
+   "label": "Credential",
+   "fieldtype": "Link",
+   "options": "Skill",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "kind",
+   "label": "Requirement type",
+   "fieldtype": "Select",
+   "options": "Induction\nQualification",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "enabled",
+   "label": "Enabled",
+   "fieldtype": "Check",
+   "default": "1",
+   "in_list_view": 1
+  }
+ ],
+ "search_fields": "customer,site,credential",
+ "title_field": "credential",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "HR Manager",
+   "read": 1,
+   "report": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "Verto Planner Manager",
+   "read": 1,
+   "report": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "Verto Planner User",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "HR User",
+   "read": 1,
+   "report": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC"
+}
