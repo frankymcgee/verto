@@ -606,14 +606,15 @@ class TestInternalApprovalIntegration(IntegrationTestCase):
             image_alt_text="Mine Site Support", footer_html="<p>Approved hours</p>",
         )
         with patch.object(automate, "get_verto_mobile_email_settings", return_value=email_settings), \
-                patch.object(frappe.db.after_commit, "add") as after_commit, \
+                patch.object(type(frappe.db.after_commit), "add", autospec=True) as after_commit, \
                 patch.object(frappe, "get_print") as get_print, \
                 patch.object(frappe, "sendmail") as sendmail:
             result = internal.approve_internal_timesheets(
                 [{"name": doc.name, "review_hash": row["review_hash"]}], SIGNATURE, signature_mode="type"
             )
-        callbacks = [item.args[0] for item in after_commit.call_args_list
-                     if getattr(item.args[0], "func", None) is approval_email._enqueue]
+        callbacks = [item.args[1] for item in after_commit.call_args_list
+                     if item.args[0] is frappe.db.after_commit
+                     and getattr(item.args[1], "func", None) is approval_email._enqueue]
         self.assertEqual(len(callbacks), 1)
         self.assertEqual(callbacks[0].args, (result["approval"],))
         get_print.assert_not_called()

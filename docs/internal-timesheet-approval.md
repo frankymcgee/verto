@@ -131,7 +131,7 @@ manager role after its creation on fresh installations. No Web Page or existing
 Timesheet Client Script replacement is required.
 
 The consolidated review was introduced in **16.3.51**; the signed-batch internal
-email is available from **16.3.167**. Migration adds the audit's delivery fields
+email is available from **16.3.168**. Migration adds the audit's delivery fields
 and pending-batch reconciliation job. Ensure the normal long-queue and email
 workers are running after the update. CI covers validation, access, typed/drawn
 signing, stale data, rollback, source privacy, changed-content invalidation, real
