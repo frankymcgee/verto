@@ -1,9 +1,11 @@
 """Verify SMS role/document boundaries against the installed v16 framework."""
 
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import frappe
 from frappe.core.doctype.sms_settings.sms_settings import check_sms_permission
+from frappe.handler import execute_cmd
 from frappe.tests import IntegrationTestCase
 
 from verto.api import sms
@@ -25,6 +27,11 @@ class TestMarketplaceSMS(IntegrationTestCase):
                 "roles": [{"role": "Sales User"}],
             }).insert(ignore_permissions=True)
         self.settings = frappe.get_single("SMS Settings")
+        self.settings.update({
+            "sms_gateway_url": "https://sms.example.test/send",
+            "message_parameter": "message",
+            "receiver_parameter": "to",
+        })
         self.settings.set("allowed_roles", [])
         self.settings.save(ignore_permissions=True)
         self.values = {
@@ -73,3 +80,19 @@ class TestMarketplaceSMS(IntegrationTestCase):
                         message="{{ frappe.get_all('User', fields=['email']) }}",
                     )
         self.delivery.assert_not_called()
+
+    def test_delivery_requires_post_but_preview_remains_read_only(self):
+        values = frappe._dict(sms_center="SMS Center", **self.values)
+        with patch.object(frappe.local, "request", SimpleNamespace(method="GET"), create=True), \
+                patch.object(frappe.local, "form_dict", values, create=True):
+            preview = execute_cmd("verto.api.sms.send_personalised_sms_preview")
+            self.assertIn("Please confirm, ALEX.", preview["message"])
+            with self.assertRaises(frappe.PermissionError):
+                execute_cmd("verto.api.sms.send_personalised_sms_from_center")
+            self.delivery.assert_not_called()
+            frappe.local.request.method = "POST"
+            self.assertEqual(
+                execute_cmd("verto.api.sms.send_personalised_sms_from_center"),
+                {"sent": 1},
+            )
+        self.delivery.assert_called_once_with(["+61400000001"], preview["message"])

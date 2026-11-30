@@ -32,7 +32,8 @@ compatibility target.
 - My Profile tabs show account details and **Qualifications & competencies**,
   including evidence, verification and renewal status. Employees can submit their
   own certificates and renewals for authorised review; existing verified records
-  stay current until a renewal is verified.
+  stay current until a renewal is verified. Employees can also submit certificates
+  for customer-wide and site-specific inductions.
 - In-app QR scanning for supported documents, notifications, app/version details,
   push settings and light/dark/automatic themes.
   Embedded Desk pages use `/desk`; stored same-site `/app` links are converted when opened.
@@ -43,6 +44,8 @@ compatibility target.
 
 - Project rosters, day/night/fly/stand-down shifts, staffing roles and allocation
   editing, leave indicators, live collaboration and project-aware task dates.
+- Click an employee name in the monthly or annual Planner to open their profile
+  and check verified inductions and qualifications for a customer, site and date.
 - Generic task setup and appending task groups to existing projects; linked task
   visibility, project tools, handovers, Gameplan, folders and Raven channels.
 - Separate completed/cancelled filters, cancelled-project shading and permission
@@ -68,6 +71,8 @@ compatibility target.
   approval and prepared in the background, with one queued email per approval batch.
 - Client weekly signing, PDF downloads, rejection with a reason, scheduled email
   verification and shift-end/next-day reminders with dated exclusions.
+  Individual client emails use the same token-protected approval page for one
+  Timesheet. Older links containing only a document name must be reissued.
 
 ### Safety, handovers and PERI
 

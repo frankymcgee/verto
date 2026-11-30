@@ -29,6 +29,7 @@
 | --- | --- |
 | Mobile PWA | `frontend/src/`: native project/tasks, Gantt/maps, forms, profile, notifications, chat, QR scanning, themes and app update handling |
 | Employee qualifications | `verto/api/mobile/qualifications.py`, `verto/api/qualifications.py`, Employee Qualification Item and My Profile: own-employee submissions, private evidence, renewal status and authorised verification |
+| Mobilisation | Verto Mobilisation Requirement, `verto/api/mobilisation.py` and Planner employee profile: customer/site credential requirements and date-based readiness from verified Employee evidence |
 | Mobile form saves | `frontend/src/pages/NewDocument.vue`, `EditDocument.vue`, `components/mobile-fields/`: schema visibility, ratings/time controls, row + parent persistence and daily hours confirmation |
 | Offline sync | `frontend/src/pwa/`, `frontend/src/verto-sw.ts`, `verto/api/mobile/offline.py`: durable queue, document receipts, attachment retries/progress and reconnection safety |
 | Shared photo markup | `frontend/src/components/PhotoAnnotationEditor.vue`, `frontend/src/lib/photoAnnotation.ts`: shared with investigations; preserve original evidence |
@@ -59,6 +60,13 @@ feature requests or abandoned approaches as implemented functionality.
 - SMS preview and delivery enforce the core SMS permission and SMS Center document
   permission before evaluating templates. Personalisation uses only the documented
   scalar fields in an isolated immutable Jinja sandbox, without Frappe helpers.
+  Delivery uses POST; preview must never send a message.
+- Document generation resolves every input through readable File records and
+  canonical containment in the site's file directories. Generated output is
+  uniquely named, private and owned by the caller until attached through the form.
+- Public client signing requires a signed token scoped to the exact Timesheet
+  group, even when the group has one member. Never restore bare-name public
+  lookup/signing or treat a document name as approval authority.
 - Map queries retain normal list and User Permissions with empty or supplied
   filters. Raven thread replies publish to their document room, never site-wide.
 - Keep the three owner-scoped safety forms' creator identity immutable on updates;

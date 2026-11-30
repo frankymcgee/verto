@@ -16,7 +16,12 @@ Run the normal app update and site migration. The migration creates the request
 DocType and installs/updates the existing **Web Page** at
 `weekly-timesheet-approval` from the versioned HTML and JavaScript in Verto.
 The existing DS/NS grid, signature modes and signed PDF ZIP download are retained.
-The individual `sign-timesheet` page is not replaced.
+New individual approval emails and reminders also open this page, using a signed
+token for exactly one Timesheet. Previously emailed `sign-timesheet?name=...`
+links no longer allow a public lookup or signature: the client must request a
+fresh secure approval link. This intentionally closes the old access path that
+trusted only a document name; an existing Timesheet write role does not replace
+the token requirement.
 
 Set **Verto Mobile Settings → Reply-To Email** to one valid email address before
 sending new grouped approval emails. This address is captured on each request;
@@ -27,7 +32,7 @@ request replacement, preserving the previous approval link.
 
 ## Requests, replacements and reminders
 
-- Every approval send/resend creates a request containing the exact Timesheet
+- Every grouped approval send/resend creates a request containing the exact Timesheet
   IDs, the requested hours snapshot, week, recipients and original Reply-To.
 - Resending the same project/week supersedes the earlier request. It retains
   its rejection reason, client name, timestamp and notification reference.
@@ -38,7 +43,10 @@ request replacement, preserving the previous approval link.
   They do not silently reopen a rejection.
 - Existing version-1 links can still sign until a replacement request is sent.
   They lack an original Reply-To snapshot, so online rejection is available only
-  from a newly sent approval email. Resend a week to enable the new button.
+  from a newly sent grouped approval email. The individual email workflow uses
+  this same version-1 capability for one Timesheet; it does not create a grouped
+  request or supersede a request for other employees. Resend the grouped week to
+  enable the new button.
 - A request's hours must still match the submitted source documents when the
   client signs/rejects. Changed or cancelled sources require a new approval email.
 
@@ -67,13 +75,22 @@ The endpoints validate signed request tokens and require POST for decisions.
 Project/request/Timesheet row locks serialize signing, rejection and resending;
 existing signatures remain untouched.
 
+The legacy individual APIs require a `token` whose authenticated scope is exactly
+the named Timesheet; a token for a different record or a group of records cannot
+be used to approve a subset. They use the grouped read/signing implementation,
+including submitted-record checks, signature/name/date validation, replacement
+and snapshot checks where applicable, idempotence, and signed-email failure
+handling. An unsubmitted or cancelled Timesheet cannot be newly signed through
+either route.
+
 ## Validation
 
 ```sh
 bench --site <site> run-tests --app verto --module verto.api.test_timesheet_approval --skip-before-tests
+bench --site <site> run-tests --app verto --module verto.api.test_marketplace_timesheet_signing --skip-before-tests
 cd apps/verto/frontend
 yarn test:ui tests/weekly-timesheet-approval.test.js
 ```
 
-GitHub CI includes both checks, plus fresh installation/migration of the new
+GitHub CI includes these checks, plus fresh installation/migration of the new
 DocType and the existing asset builds.

@@ -5,19 +5,21 @@ preparation release was merged. It reported 17 passing checks, three failed
 checks, four warnings and one blocking category. GitHub CI passing does not
 replace this marketplace audit or its manual security review.
 
-This follow-up changes five concrete access boundaries. It does not suppress
+This follow-up changes concrete access boundaries. It does not suppress
 the scanner, remove checks, or claim that every broad pattern is a vulnerability.
 
 ## Permission and execution changes
 
 | Area | Resulting behavior |
 | --- | --- |
-| Personalised SMS | Preview requires core SMS permission and SMS Center read access. Delivery additionally requires SMS Center write access. Both checks run before reading saved recipients or rendering templates. |
+| Personalised SMS | Preview requires core SMS permission and SMS Center read access. Delivery requires POST and SMS Center write access. Both checks run before reading saved recipients or rendering templates. |
 | SMS templates | An isolated immutable Jinja sandbox receives scalar personalisation fields only. It has no Frappe globals or template loader. Invalid templates fail before that message is sent. |
 | Raven thread replies | The existing reply event is scoped to the Raven Channel document room for the thread. The payload and after-commit delivery are retained. |
 | Map records | Both point and geometry queries use permission-aware `frappe.get_list` for empty and supplied filters, without truncating the permitted result set. |
 | Safety forms | Three default `All` rows are scoped to the creator with `if_owner`. Named reviewer grants remain. A validation hook rejects owner reassignment on existing records. |
 | Safety Cross deployment | Source patching and shared Insights builds are available through the Bench operator console. HTTP cannot queue the deployment, including for site administrators. Status remains available in Settings. |
+| Document generation | Input documents and logos must be readable File records contained in the site's file directories. Generated output is a private file owned by its creator, with a unique filename. |
+| Individual client signing | Bare document names do not authorise public viewing or signing. Individual emails use the existing signed weekly approval flow for one Timesheet; legacy endpoints require a token for exactly that record. |
 
 See [safety record permissions](safety-record-permissions.md) for the distinction
 between record ownership, the subject of a form, reviewer roles and site-specific
@@ -32,6 +34,15 @@ for example `Hello {{ first_name | upper }}`. The existing greeting and company
 footer remain. Database queries, imports, Python internals and Frappe helper
 calls are not part of this template interface. Saved custom templates using
 those helpers must be rewritten with the supported fields.
+
+### Existing individual approval links
+
+Previously sent individual links containing only a Timesheet name must be
+reissued as secure approval links. A document name is not a signing credential.
+The same token verification, submitted-state checks, signature validation,
+locking, superseded-request protection and notification handling used by weekly
+group approval also apply when the group contains one record. This deliberately
+closes the older unauthenticated lookup/signing path.
 
 ## Findings retained for manual review
 
@@ -52,10 +63,22 @@ those helpers must be rewritten with the supported fields.
 - **Incomplete scan:** the report contains a Semgrep timeout while checking
   `verto/api/planner.py`. A rerun or manual inspection is required; a timeout is
   not a clean result.
-- **Other correctness/security patterns:** manual transaction commits, existing
-  SQL identifier construction, file path operations and whitelisted-method
-  overrides remain review items. This change does not blanket-remove transaction
-  boundaries or suppress these findings without understanding their workflows.
+- **SQL matching:** the grouped Timesheet lock query constructs only a list of
+  parameter placeholders. Its table and column names are fixed, and Timesheet
+  names are passed separately as bound parameters. The match is retained for
+  review rather than rewriting safe parameterisation to evade a pattern.
+- **CI output paths:** `ci/plan.py` writes fixed boolean outputs to the runner's
+  `GITHUB_OUTPUT` file; this is CI orchestration, not a caller-selected app path.
+  The document-generation entry point, by contrast, previously accepted caller
+  paths and is now constrained to readable site File records.
+- **Transaction checkpoints:** the JHA mail/review commits persist background
+  delivery state. Grouped approval/rejection commits preserve the decision before
+  notification. Raven commits after creating its channel/member/message state,
+  and the health action commits an authorised site-scheduler change while
+  respecting infrastructure pause/disable settings. These intentional boundaries
+  remain visible rather than being removed to silence the rule.
+- **Overrides:** existing whitelisted-method overrides still need compatibility
+  review against the selected Frappe release; the audit warning is not suppressed.
 
 The documentation link in the report returned HTTP 200 for both an anonymous
 HEAD and a full GET and is retained. The listing text now says a compatible
@@ -71,6 +94,8 @@ ownership validation. The existing full Python correctness check still runs.
 `ci/run-tests.sh` additionally runs these real v16 integration modules:
 
 - `verto.api.test_marketplace_sms`
+- `verto.api.test_marketplace_document_files`
+- `verto.api.test_marketplace_timesheet_signing`
 - `verto.test_marketplace_geo_permissions`
 - `verto.safety.test_marketplace_permissions`
 - `verto.insights_safety_cross.test_actions`

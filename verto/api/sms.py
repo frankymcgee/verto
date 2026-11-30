@@ -86,7 +86,7 @@ def send_personalised_sms_preview(sms_center: str, message: str = None, receiver
 
     return {"name": full_name, "mobile_no": mobile, "message": msg}
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def send_personalised_sms_from_center(sms_center: str, message: str = None, receiver_list: str = None):
     """Send personalised SMS using the live message & receiver list from the form when passed."""
     doc = _sms_document(sms_center, "write")

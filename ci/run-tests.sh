@@ -144,6 +144,8 @@ echo '::group::Verify marketplace permissions and automated Verto setup'
   cd "$VERTO_CI_BENCH"
 bench --site test_site run-tests --app verto --module verto.test_marketplace_install --skip-before-tests
 bench --site test_site run-tests --app verto --module verto.api.test_marketplace_sms --skip-before-tests
+bench --site test_site run-tests --app verto --module verto.api.test_marketplace_document_files --skip-before-tests
+bench --site test_site run-tests --app verto --module verto.api.test_marketplace_timesheet_signing --skip-before-tests
 bench --site test_site run-tests --app verto --module verto.test_marketplace_geo_permissions --skip-before-tests
 bench --site test_site run-tests --app verto --module verto.safety.test_marketplace_permissions --skip-before-tests
 bench --site test_site run-tests --app verto --module verto.insights_safety_cross.test_actions --skip-before-tests
