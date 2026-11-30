@@ -167,3 +167,8 @@ The Planner profile requires Employee read access. Readiness also requires
 access to the selected customer and site and the relevant requirements.
 A pending renewal does not replace the current verified record. The check is
 advisory and does not change shift assignment behaviour.
+
+Enabled induction entries publish their customer and site labels in the tenant's
+mobile credential catalogue. Induction evidence remains private and attached to
+the employee. Planner remembers the last customer, site and date until reload,
+so the same scope can be checked on the next employee's profile.

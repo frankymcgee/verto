@@ -109,7 +109,7 @@ def get_employee_profile(employee, customer=None, site=None, mobilisation_date=N
 		rule = rules.get(item.credential)
 		item.status = credential_status(
 			groups[item.credential], rule, on_date,
-			evidence_required=item.kind == "Induction" or bool(rule and rule.requires_evidence),
+			evidence_required=item.kind == "Induction",
 			evidence_urls=evidence_urls,
 		)
 		item.expiry_date = next(

@@ -78,6 +78,7 @@ describe('Planner dialog rendering', () => {
     await settle()
     expect(profileCalls).toHaveBeenLastCalledWith({ employee: 'EMP-DIALOG', customer: 'MSS' })
     expect(document.querySelector('[role="dialog"]').textContent).toContain('Action required')
+    customerLink.vm.$emit('update:modelValue', '')
   })
 
   it.each([

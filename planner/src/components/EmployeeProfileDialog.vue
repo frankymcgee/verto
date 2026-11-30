@@ -1,3 +1,7 @@
+<script>
+const lastScope = { customer: '', site: '', mobilisationDate: '' }
+</script>
+
 <script setup>
 import { onMounted, ref, watch } from 'vue'
 import { Button, Dialog, FormControl, TabList, Tabs, TabTrigger, createResource } from 'frappe-ui'
@@ -12,9 +16,9 @@ const records = ref([])
 const readiness = ref(null)
 const profileError = ref(false)
 const checkError = ref(false)
-const customer = ref('')
-const site = ref('')
-const mobilisationDate = ref('')
+const customer = ref(lastScope.customer)
+const site = ref(lastScope.site)
+const mobilisationDate = ref(lastScope.mobilisationDate)
 const fields = {
   name: 'Employee ID', company: 'Company', department: 'Department', designation: 'Designation',
   employment_type: 'Employment type', branch: 'Branch', status: 'Employment status',
@@ -26,6 +30,7 @@ const checkRequest = createResource({ url: endpoint, method: 'GET' })
 let revision = 0
 watch(customer, () => { site.value = '' }, { flush: 'sync' })
 watch([customer, site, mobilisationDate], () => {
+  Object.assign(lastScope, { customer: customer.value, site: site.value, mobilisationDate: mobilisationDate.value })
   revision++
   readiness.value = null
   checkError.value = false
