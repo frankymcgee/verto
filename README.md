@@ -28,8 +28,12 @@ compatibility target.
   mobile controls; successful confirmations close automatically.
 - Photo markup with arrows, circles and notes. The original photograph is retained
   and an annotated copy is attached separately.
-- In-app QR scanning for supported documents, a native read-only profile,
-  notifications, app/version details, push settings and light/dark/automatic themes.
+- My Profile tabs show account details and **Qualifications & competencies**,
+  including evidence, verification and renewal status. Employees can submit their
+  own certificates and renewals for authorised review; existing verified records
+  stay current until a renewal is verified.
+- In-app QR scanning for supported documents, notifications, app/version details,
+  push settings and light/dark/automatic themes.
   Embedded Desk pages use `/desk`; stored same-site `/app` links are converted when opened.
 - Desktop sidebar and mobile navigation; employee-only shift/chat access, safe PWA
   updates while forms are open, cached field data and request coalescing.
@@ -158,6 +162,7 @@ or merge a change automatically.
 | Reminders, limits and client rejection | [Shift reminders](docs/shift-timesheet-reminders.md), [hour limits](docs/timesheet-hour-limit-alerts.md), [weekly rejection](docs/weekly-timesheet-rejection.md) |
 | Handover drafts, photo markup and upload progress | [Mobile field tools](docs/mobile-field-tools.md) |
 | Mobile status notifications | [Sync toasts](docs/mobile-status-notifications.md) |
+| Employee qualifications and competencies | [Mobile profile and verification](docs/mobile-qualifications.md) |
 | Form readiness and validation | [Submission checklist](docs/submission-checklist.md) |
 | Offline/mobile performance | [Mobile performance](docs/mobile-performance.md), [request efficiency](docs/request-efficiency.md) |
 | QR codes and public web forms | [QR scanner](docs/mobile-qr-scanner.md), [web form attachments](docs/web-form-attachments.md) |

@@ -107,7 +107,10 @@ on_session_creation = "verto.default_apps.configure_default_apps"
 
 extend_doctype_class = {
     "Auto Email Report": ["verto.verto.report.weekly_timesheet_v2.weekly_timesheet_v2.WeeklyTimesheetEmailMixin"],
-    "File": ["verto.api.investigations.InvestigationFileMixin"],
+    "File": [
+        "verto.api.investigations.InvestigationFileMixin",
+        "verto.api.qualification_evidence.QualificationEvidenceFileMixin",
+    ],
     "User": ["verto.default_apps.VertoDefaultAppMixin"],
 }
 

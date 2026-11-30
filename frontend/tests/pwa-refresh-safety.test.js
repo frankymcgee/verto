@@ -27,6 +27,23 @@ beforeEach(async () => {
 afterEach(() => { delete navigator.serviceWorker; vi.clearAllTimers(); vi.useRealTimers(); vi.unstubAllGlobals() })
 
 describe('App refresh safety', () => {
+  it('defers a refresh while embedded profile editors are open, including route updates and repeated release', async () => {
+    forms.setFormPath('/my-profile')
+    const releaseFirst = forms.acquireFormActivity()
+    const releaseSecond = forms.acquireFormActivity()
+    await updates.requestAppReload()
+    forms.setFormPath('/my-profile')
+    releaseFirst()
+    releaseFirst()
+    await flushPromises()
+    expect(window.location.reload).not.toHaveBeenCalled()
+    expect(forms.formOpen.value).toBe(true)
+    releaseSecond()
+    await flushPromises()
+    expect(window.location.reload).toHaveBeenCalledOnce()
+    expect(forms.formOpen.value).toBe(false)
+  })
+
   it.each(['/new/field-interaction', '/edit/daily-timesheet/TS-1', '/voice-jha/WORK-1'])(
     'defers controller reloads and update activation for the whole editor visit: %s', async path => {
       forms.setFormPath(path)

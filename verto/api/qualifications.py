@@ -100,7 +100,27 @@ def validate_employee_qualifications(doc, method=None):
 		_apply_expiry_defaults(row, rules)
 		if not row.verification_status:
 			row.verification_status = "Pending Verification"
-		_apply_verification_audit(row, before_rows.get(row.name), rules)
+		previous_row = before_rows.get(row.name)
+		if row.verification_status not in {"Pending Verification", "Verified", "Rejected"}:
+			frappe.throw(_("Invalid qualification verification status."), frappe.ValidationError)
+		if row.verification_status in {"Verified", "Rejected"} and (
+			not previous_row or row.verification_status != previous_row.verification_status
+		):
+			_require_qualification_reviewer(doc)
+		_apply_verification_audit(row, previous_row, rules)
+		if (
+			row.verification_status == "Verified"
+			and (not previous_row or previous_row.verification_status != "Verified")
+			and row.get("renewal_of")
+		):
+			_promote_verified_renewal(row, rows, before_rows)
+
+	# Promotion can supersede a row already visited above. Compute all validity
+	# statuses only after the review transitions have been resolved.
+	for row in rows:
+		rules = rules_by_skill.get(row.qualification)
+		if not rules:
+			continue
 		row.validity_status = calculate_validity_status(
 			is_current=bool(row.is_current),
 			does_not_expire=bool(row.does_not_expire),
@@ -113,6 +133,41 @@ def validate_employee_qualifications(doc, method=None):
 			current_rows[row.qualification].append(row)
 
 	_validate_one_current_record(current_rows)
+
+
+def _require_qualification_reviewer(doc):
+	"""Review requires staff permissions and a person other than the employee."""
+	user = frappe.session.user
+	roles = set(frappe.get_roles(user))
+	previous = doc.get_doc_before_save()
+	if (
+		user == "Guest"
+		or doc.get("user_id") == user
+		or (previous and previous.get("user_id") == user)
+		or not (user == "Administrator" or roles.intersection({"HR User", "HR Manager", "System Manager"}))
+		or not frappe.has_permission("Employee", "write", doc=doc, user=user)
+	):
+		frappe.throw(
+			_("Qualifications must be verified or rejected by another authorised HR reviewer."),
+			frappe.PermissionError,
+		)
+
+
+def _promote_verified_renewal(row, rows, before_rows):
+	previous = before_rows.get(row.renewal_of)
+	current = next((item for item in rows if item.name == row.renewal_of), None)
+	if (
+		not previous or not current or not cint(previous.is_current)
+		or previous.qualification != row.qualification or current.qualification != row.qualification
+		or any(item.name not in {row.name, current.name} and item.qualification == row.qualification
+			and cint(item.is_current) for item in rows)
+	):
+		frappe.throw(
+			_("The current qualification has changed. Review the existing records before verifying this renewal."),
+			frappe.ValidationError,
+		)
+	current.is_current = 0
+	row.is_current = 1
 
 
 def refresh_qualification_statuses():
@@ -487,9 +542,14 @@ def _apply_verification_audit(row, previous_row, rules: QualificationRules):
 				title=_("Qualification Expiry Required"),
 			)
 
-		if previous_status != "Verified" or not row.verified_by or not row.verified_on:
+		if previous_status != "Verified":
 			row.verified_by = frappe.session.user
 			row.verified_on = now_datetime()
+		else:
+			# Audit fields are server-owned, including on generic Employee saves.
+			# Preserve older empty audits instead of inventing a new verifier.
+			row.verified_by = previous_row.verified_by
+			row.verified_on = previous_row.verified_on
 	else:
 		row.verified_by = None
 		row.verified_on = None
