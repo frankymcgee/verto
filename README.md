@@ -62,6 +62,9 @@ compatibility target.
 - Consolidated internal review with DS/NS columns, validation, comments, one
   signature for selected records, stale-source checks and an immutable audit.
   Stand-down follows the actual entered start time for DS/NS columns and limits.
+  Each signing action prepares one email containing all newly verified Timesheet
+  PDFs for the internal verification recipients. Signed copies are frozen at
+  approval and prepared in the background, with one queued email per approval batch.
 - Client weekly signing, PDF downloads, rejection with a reason, scheduled email
   verification and shift-end/next-day reminders with dated exclusions.
 

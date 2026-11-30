@@ -1,6 +1,7 @@
 """Internal review, shift validation, permission and atomic signing regressions."""
 
 import copy
+import json
 from datetime import datetime
 from types import SimpleNamespace
 from unittest import TestCase
@@ -11,6 +12,7 @@ from frappe.tests import IntegrationTestCase
 
 from verto.api import automate
 from verto.api import internal_timesheet_approval as internal
+from verto.api import internal_timesheet_email as approval_email
 from verto.api import timesheet_signing as signing
 
 SIGNATURE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j9uoAAAAASUVORK5CYII="
@@ -240,6 +242,10 @@ class TestInternalBulkApproval(TestCase):
         self.enterContext(patch.object(frappe.db, "savepoint", side_effect=self.savepoint))
         self.rollback = self.enterContext(patch.object(frappe.db, "rollback", side_effect=self.restore))
         self.commit = self.enterContext(patch.object(frappe.db, "commit"))
+        self.queue_email = self.enterContext(patch(
+            "verto.api.internal_timesheet_email.queue_approval_email",
+            return_value={"status": "Pending", "message": "One email is being prepared."},
+        ))
 
     def lookup(self, doctype, name=None, **kwargs):
         if isinstance(doctype, dict):
@@ -278,6 +284,11 @@ class TestInternalBulkApproval(TestCase):
             doc.check_permission.assert_any_call("write")
         self.commit.assert_not_called()
         self.assertTrue(all(call.kwargs["for_update"] for call in self.get_doc.call_args_list if isinstance(call.args[0], str)))
+        self.queue_email.assert_called_once()
+        batch = self.queue_email.call_args.args[1]
+        self.assertEqual([doc.name for doc in batch], ["TS-1", "TS-2"])
+        self.assertTrue(all(doc.internal_approved and doc.approved_signature == SIGNATURE for doc in batch))
+        self.assertEqual(result["email"]["status"], "Pending")
 
     def test_flagged_timesheets_need_acknowledgment_and_recorded_reason(self):
         self.docs[0].time_logs[0].hours = 14
@@ -295,6 +306,7 @@ class TestInternalBulkApproval(TestCase):
             self.approve(selected)
         self.assertFalse(self.docs[1].internal_approved)
         self.assertFalse(self.audit)
+        self.queue_email.assert_not_called()
 
     def test_missing_parent_project_keeps_limits_and_bulk_review_protection(self):
         self.docs[0].parent_project = None
@@ -318,6 +330,7 @@ class TestInternalBulkApproval(TestCase):
         self.approve(selected, review_timesheets=[doc.name for doc in self.docs])
         self.assertTrue(self.docs[0].internal_approved)
         self.assertFalse(self.docs[1].internal_approved)
+        self.assertEqual([doc.name for doc in self.queue_email.call_args.args[1]], ["TS-1"])
 
     def test_existing_internal_signature_is_preserved(self):
         self.docs[0].update(internal_approved=1, approved_signature="ORIGINAL", employee_approved="previous@example.test")
@@ -325,6 +338,23 @@ class TestInternalBulkApproval(TestCase):
         self.assertEqual(result["skipped"], ["TS-1"])
         self.assertEqual(self.docs[0].approved_signature, "ORIGINAL")
         self.assertEqual(self.docs[0].employee_approved, "previous@example.test")
+        self.assertEqual([doc.name for doc in self.queue_email.call_args.args[1]], ["TS-2"])
+
+    def test_repeated_signing_does_not_prepare_another_email(self):
+        self.approve()
+        self.queue_email.reset_mock()
+        result = self.approve()
+        self.assertEqual(result["status"], "Already approved")
+        self.assertEqual(result["approved"], [])
+        self.assertEqual(len(self.audit), 1)
+        self.queue_email.assert_not_called()
+
+    def test_missing_email_configuration_does_not_undo_approval(self):
+        self.queue_email.return_value = {"status": "Not Configured", "message": "Configure verification recipients."}
+        result = self.approve()
+        self.assertEqual(result["email"]["status"], "Not Configured")
+        self.assertTrue(all(doc.internal_approved for doc in self.docs))
+        self.rollback.assert_not_called()
 
     def test_guest_employee_and_readonly_users_cannot_approve(self):
         self.roles.return_value = ["Employee"]
@@ -335,6 +365,7 @@ class TestInternalBulkApproval(TestCase):
         self.assertFalse(self.docs[0].internal_approved)
         with patch.object(frappe, "session", SimpleNamespace(user="Guest")):
             with self.assertRaises(frappe.PermissionError): self.approve()
+        self.queue_email.assert_not_called()
 
     def test_second_write_failure_rolls_back_first_and_audit(self):
         object.__setattr__(self.docs[1], "db_set", Mock(side_effect=RuntimeError("Database write failed")))
@@ -342,6 +373,7 @@ class TestInternalBulkApproval(TestCase):
         self.assertFalse(self.docs[0].internal_approved)
         self.assertFalse(self.audit)
         self.rollback.assert_called_once_with(save_point="verto_internal_approval")
+        self.queue_email.assert_not_called()
 
     def test_cancelled_duplicate_unknown_or_unreviewed_selections_are_rejected(self):
         selected = self.selections()
@@ -568,7 +600,25 @@ class TestInternalApprovalIntegration(IntegrationTestCase):
         frappe.db.set_value("Daily Timesheet", daily.name, "comments", "Job complete")
         review = internal.get_internal_timesheet_review(timesheets=[doc.name])
         row = review["groups"][0]["rows"][0]
-        result = internal.approve_internal_timesheets([{ "name": doc.name, "review_hash": row["review_hash"] }], SIGNATURE, signature_mode="type")
+        email_settings = frappe._dict(
+            email_recipients=["office@example.test"], bcc_email_list=["archive@example.test"],
+            reply_to_email="payroll@example.test", email_header_image=None,
+            image_alt_text="Mine Site Support", footer_html="<p>Approved hours</p>",
+        )
+        with patch.object(automate, "get_verto_mobile_email_settings", return_value=email_settings), \
+                patch.object(type(frappe.db.after_commit), "add", autospec=True) as after_commit, \
+                patch.object(frappe, "get_print") as get_print, \
+                patch.object(frappe, "sendmail") as sendmail:
+            result = internal.approve_internal_timesheets(
+                [{"name": doc.name, "review_hash": row["review_hash"]}], SIGNATURE, signature_mode="type"
+            )
+        callbacks = [item.args[1] for item in after_commit.call_args_list
+                     if item.args[0] is frappe.db.after_commit
+                     and getattr(item.args[1], "func", None) is approval_email._enqueue]
+        self.assertEqual(len(callbacks), 1)
+        self.assertEqual(callbacks[0].args, (result["approval"],))
+        get_print.assert_not_called()
+        sendmail.assert_not_called()
         approved = frappe.get_doc("Timesheet", doc.name)
         self.assertEqual(approved.docstatus, 0)
         self.assertEqual(approved.internal_approved, 1)
@@ -577,4 +627,15 @@ class TestInternalApprovalIntegration(IntegrationTestCase):
         audit = frappe.get_doc(internal.AUDIT_DOCTYPE, result["approval"])
         self.assertEqual(audit.signature_mode, "type")
         self.assertEqual(audit.approved_by, frappe.session.user)
+        self.assertEqual(result["email"]["status"], "Pending")
+        self.assertEqual(audit.email_status, "Pending")
+        snapshot = json.loads(audit.email_snapshot)
+        self.assertEqual(snapshot["email_settings"]["email_recipients"], ["office@example.test"])
+        self.assertEqual(len(snapshot["timesheets"]), 1)
+        frozen = snapshot["timesheets"][0]
+        self.assertEqual(frozen["name"], doc.name)
+        self.assertEqual(frozen["approved_signature"], SIGNATURE)
+        self.assertEqual(frozen["internal_approved"], 1)
+        self.assertEqual(frozen["custom_client_signature"], SIGNATURE)
+        self.assertEqual(frozen["docstatus"], 0)
         self.assertTrue(frappe.db.exists("Page", "internal-timesheet-approval"))

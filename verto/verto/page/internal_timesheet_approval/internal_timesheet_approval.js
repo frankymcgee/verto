@@ -70,11 +70,13 @@ frappe.InternalTimesheetReview = class {
               <strong data-selected>0 selected</strong>
             </div>
             <div class="ita-status" role="status" aria-live="polite" data-status></div>
+            <p class="ita-flag ita-hidden" role="status" aria-live="polite" data-email-warning></p>
           </section>
           <div data-results></div>
           <section class="ita-card ita-hidden" data-signing>
             <h3>Sign selected timesheets</h3>
             <p class="ita-muted">One signature approves only the selected timesheets. Already approved records keep their existing internal signature.</p>
+            <p class="ita-muted">After approval, the signed PDFs for this selection are prepared in the background and emailed together to the verification email recipients.</p>
             <div class="ita-signature-grid">
               <div>
                 <label class="ita-field">Signatory name<input type="text" maxlength="140" data-name autocomplete="name"></label>
@@ -291,7 +293,20 @@ frappe.InternalTimesheetReview = class {
             this.lock(false);
             if (!response.message) return this.message("Approval did not return a result. Reload before trying again.", true);
             const count = response.message.approved.length;
-            frappe.show_alert({ message: `${count} timesheets internally approved.`, indicator: "green" });
+            const email = response.message.email;
+            let message = count ? `${count} timesheet${count === 1 ? "" : "s"} internally approved.` : "These timesheets are already internally approved. No new email was created.";
+            let warning = "";
+            if (count && email?.status === "Pending") {
+                message += " One email with the signed PDFs is being prepared for the verification recipients.";
+            } else if (count && email?.status === "Queued") {
+                message += " One email with the signed PDFs has been queued for the verification recipients.";
+            } else if (count && email && ["Not Configured", "Failed"].includes(email.status)) {
+                warning = `${message} The signed-timesheet email was not queued. ${email.message || "Ask a System Manager to check the approval email and retry it."}`;
+                message = warning;
+            }
+            this.find("email-warning").textContent = warning;
+            this.find("email-warning").classList.toggle("ita-hidden", !warning);
+            frappe.show_alert({ message: this.escape(message), indicator: warning ? "orange" : count ? "green" : "blue" });
             this.clearSignature(); this.find("acknowledge").checked = false; this.find("review-note").value = "";
             this.load();
         }, error: response => { this.lock(false); this.message(this.errorMessage(response), true); } });

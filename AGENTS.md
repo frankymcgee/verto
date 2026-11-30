@@ -81,6 +81,11 @@ feature requests or abandoned approaches as implemented functionality.
   Checklist navigation opens the exact tab/row without submitting the form.
 - Keep signatures/client approvals separate from internal approval. Preserve
   immutable internal audits and stale-source/changed-content protection.
+- Internal signing freezes only the newly approved batch and its configured
+  verification recipients in the approval audit. Prepare all signed PDFs after
+  commit, queue one email per audit, and retain the queue link for deduplication.
+  A PDF or mail preparation failure must preserve approvals and send no partial
+  batch. Keep delivery status separate from the immutable approval facts.
 - Preserve original photographs; save annotated copies as separate attachments.
   Investigation copies remain unverified until reviewed.
 - Store queued attachment bytes portably before IndexedDB transactions; WebKit

@@ -225,6 +225,7 @@ scheduler_events = {
     ],
     "cron": {
         "*/5 * * * *": [
+            "verto.api.internal_timesheet_email.reconcile_approval_emails",
             "verto.api.mobile.voice_jha_email.reconcile_print_deliveries",
             "verto.api.mobile.voice_jha_paper_review.reconcile_review_emails",
             "verto.api.mobile.timesheet_reminders.send_shift_missing_hours_reminders",

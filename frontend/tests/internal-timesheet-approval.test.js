@@ -111,6 +111,58 @@ describe('Consolidated internal Timesheet review', () => {
     expect(frappe.show_alert).toHaveBeenCalledOnce()
   })
 
+  it('submits the selected batch once and describes its email as being prepared', () => {
+    load(); chooseType(); find('select-all').click()
+    find('acknowledge').checked = true
+    find('review-note').value = 'Hours checked with supervisor'
+    expect(document.body.textContent).toContain('emailed together to the verification email recipients')
+    find('approve').click(); find('approve').click()
+    expect(calls.filter(call => call.type === 'POST')).toHaveLength(1)
+    expect(calls[1].args.selections.map(item => item.name)).toEqual(['CLEAN', 'FLAGGED'])
+    calls[1].callback({ message: {
+      status: 'Approved', approved: ['CLEAN', 'FLAGGED'], skipped: [],
+      email: { status: 'Pending', message: 'Scheduled for preparation.' },
+    } })
+    expect(frappe.show_alert).toHaveBeenCalledWith({
+      message: '2 timesheets internally approved. One email with the signed PDFs is being prepared for the verification recipients.',
+      indicator: 'green',
+    })
+    expect(frappe.show_alert.mock.calls[0][0].message).not.toContain('sent')
+    expect(find('email-warning').classList.contains('ita-hidden')).toBe(true)
+    expect(calls[2].method).toBe('verto.api.internal_timesheet_approval.get_internal_timesheet_review')
+  })
+
+  it.each(['Not Configured', 'Failed'])('retains successful approval and the %s email warning after reloading', status => {
+    load(); chooseType(); find('approve').click()
+    const detail = 'Check recipients <img src=x onerror=alert(1)> and retry the email.'
+    calls[1].callback({ message: {
+      status: 'Approved', approved: ['CLEAN'], skipped: [], email: { status, message: detail },
+    } })
+    expect(frappe.show_alert).toHaveBeenCalledWith({
+      message: '1 timesheet internally approved. The signed-timesheet email was not queued. Check recipients &lt;img src=x onerror=alert(1)&gt; and retry the email.',
+      indicator: 'orange',
+    })
+    expect(find('email-warning').textContent).toContain('1 timesheet internally approved.')
+    expect(find('email-warning').textContent).toContain(detail)
+    expect(find('email-warning').querySelector('img')).toBeNull()
+    load({ timesheet_count: 0, pending_count: 0, flagged_count: 0, groups: [] })
+    expect(find('status').textContent).toBe('No timesheets match this review.')
+    expect(find('email-warning').classList.contains('ita-hidden')).toBe(false)
+    expect(find('email-warning').textContent).toContain('The signed-timesheet email was not queued.')
+    expect(find('signing').classList.contains('ita-hidden')).toBe(true)
+  })
+
+  it('does not announce a new email when the selected records were already approved', () => {
+    load(); chooseType(); find('approve').click()
+    calls[1].callback({ message: { status: 'Already approved', approved: [], skipped: ['CLEAN'] } })
+    expect(frappe.show_alert).toHaveBeenCalledWith({
+      message: 'These timesheets are already internally approved. No new email was created.',
+      indicator: 'blue',
+    })
+    expect(find('email-warning').classList.contains('ita-hidden')).toBe(true)
+    expect(calls[2].method).toBe('verto.api.internal_timesheet_approval.get_internal_timesheet_review')
+  })
+
   it('renders employee names, comments and flag messages as text without executing markup', () => {
     const data = dataset()
     data.groups[0].rows[0].employee_name = 'Worker <img src=x onerror=alert(1)>'

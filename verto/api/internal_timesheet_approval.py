@@ -527,7 +527,13 @@ def approve_internal_timesheets(selections, signature_dataurl, signature_mode="d
                 # and existing client signatures are preserved.
                 doc.db_set({"internal_approved": 1, "employee_approved": frappe.session.user,
                             "employee_approval_name": clean_name, "approved_signature": clean_signature})
-        return {"status": "Approved", "approved": sorted(pending_names), "skipped": sorted(set(names) - pending_names), "approval": audit.name}
+        from verto.api.internal_timesheet_email import queue_approval_email
+
+        # Freeze this successfully signed batch in the same transaction. PDF
+        # preparation starts only after commit, without delaying the review UI.
+        email = queue_approval_email(audit, [doc for doc in docs if doc.name in pending_names])
+        return {"status": "Approved", "approved": sorted(pending_names), "skipped": sorted(set(names) - pending_names),
+                "approval": audit.name, "email": email}
     except Exception:
         frappe.db.rollback(save_point="verto_internal_approval")
         raise
