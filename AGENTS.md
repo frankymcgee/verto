@@ -29,7 +29,7 @@
 | --- | --- |
 | Mobile PWA | `frontend/src/`: native project/tasks, Gantt/maps, forms, profile, notifications, chat, QR scanning, themes and app update handling |
 | Employee qualifications | `verto/api/mobile/qualifications.py`, `verto/api/qualifications.py`, Employee Qualification Item and My Profile: own-employee submissions, private evidence, renewal status and authorised verification |
-| Mobilisation | Verto Mobilisation Requirement, `verto/api/mobilisation.py` and Planner employee profile: customer/site credential requirements and date-based readiness from verified Employee evidence |
+| Mobilisation | Verto Mobilisation Requirement, `verto/api/mobilisation.py` and Planner employee profile / Shift Assignment: customer/site credential requirements and date-range readiness from verified Employee evidence |
 | Mobile form saves | `frontend/src/pages/NewDocument.vue`, `EditDocument.vue`, `components/mobile-fields/`: schema visibility, ratings/time controls, row + parent persistence and daily hours confirmation |
 | Offline sync | `frontend/src/pwa/`, `frontend/src/verto-sw.ts`, `verto/api/mobile/offline.py`: durable queue, document receipts, attachment retries/progress and reconnection safety |
 | Shared photo markup | `frontend/src/components/PhotoAnnotationEditor.vue`, `frontend/src/lib/photoAnnotation.ts`: shared with investigations; preserve original evidence |

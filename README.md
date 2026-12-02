@@ -47,6 +47,9 @@ compatibility target.
 - Click an employee name in the monthly or annual Planner to open their profile
   and check verified inductions and qualifications for a customer, site and date.
   Credential and mobilisation badges use the mobile status colours.
+- Shift Assignment shows mobilisation badges and credential gaps for the
+  project's customer, shift location and assignment dates, with a Ready-only
+  employee picker filter.
 - Planner's account menu offers Light, Dark and Automatic themes, shared with
   Verto Mobile and Desk.
 - Generic task setup and appending task groups to existing projects; linked task

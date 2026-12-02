@@ -78,33 +78,45 @@ def get_employee_profile(employee, customer=None, site=None, mobilisation_date=N
 	if not customer:
 		return result
 
+	if not credentials_visible:
+		frappe.throw(_("You do not have permission to check mobilisation requirements."), frappe.PermissionError)
+	requirements = get_requirements(customer, site)
+	rules.update(qualifications._get_rules(item.credential for item in requirements if item.credential not in rules))
+	result["readiness"] = evaluate_readiness(doc, rows, requirements, rules, getdate(mobilisation_date), site)
+	return result
+
+
+def get_requirements(customer, site):
 	frappe.get_doc("Customer", customer).check_permission("read")
 	if site:
 		frappe.get_doc("Shift Location", site).check_permission("read")
 	# Configuration is all-or-nothing for readiness. A filtered result cannot
 	# establish compliance because it may omit applicable requirements.
-	if not credentials_visible or not frappe.has_permission(REQUIREMENT, "read"):
+	if not frappe.has_permission(REQUIREMENT, "read"):
 		frappe.throw(_("You do not have permission to check mobilisation requirements."), frappe.PermissionError)
-	on_date = getdate(mobilisation_date)
 	filters = {"customer": customer, "enabled": 1}
 	requirements = frappe.get_list(
 		REQUIREMENT, filters=filters, fields=["name", "kind", "credential", "site"], limit_page_length=0,
 	)
 	if len(requirements) != frappe.db.count(REQUIREMENT, filters):
 		frappe.throw(_("You do not have access to all requirements for this customer."), frappe.PermissionError)
-	requirements = [item for item in requirements if not item.site or item.site == site]
+	return [item for item in requirements if not item.site or item.site == site]
+
+
+def evaluate_readiness(doc, rows, requirements, rules, on_date, site, *, start_date=None):
 	groups = defaultdict(list)
 	for row in rows:
 		groups[row.get("qualification")].append(row)
-	rules.update(qualifications._get_rules(item.credential for item in requirements if item.credential not in rules))
 	evidence_urls = {
-		row.get("evidence") for row in rows
-		if row.get("evidence") and row.evidence.startswith("/private/files/")
+		row.get("evidence") for item in requirements if item.kind == "Induction"
+		for row in groups[item.credential]
+		if cint(row.get("is_current")) and row.get("evidence") and row.evidence.startswith("/private/files/")
 		and frappe.db.exists("File", {
 			"is_private": 1, "file_url": row.evidence, "attached_to_doctype": "Employee",
 			"attached_to_name": doc.name, "is_folder": 0,
 		})
 	}
+	requirements = [frappe._dict(item) for item in requirements]
 	for item in requirements:
 		rule = rules.get(item.credential)
 		item.status = credential_status(
@@ -112,11 +124,15 @@ def get_employee_profile(employee, customer=None, site=None, mobilisation_date=N
 			evidence_required=item.kind == "Induction",
 			evidence_urls=evidence_urls,
 		)
+		if start_date and start_date != on_date and item.status in ("Valid", "Expiring Soon"):
+			start_status = credential_status(groups[item.credential], rule, start_date)
+			if start_status == "Not yet valid":
+				item.status = start_status
 		item.expiry_date = next(
 			(row.get("expiry_date") for row in groups[item.credential] if cint(row.get("is_current"))), None
 		)
-	profile_active = profile["status"] == "Active"
-	result["readiness"] = {
+	profile_active = doc.get("status") == "Active"
+	return {
 		"date": on_date,
 		"requirements": requirements,
 		"status": (
@@ -128,4 +144,49 @@ def get_employee_profile(employee, customer=None, site=None, mobilisation_date=N
 			"Ready"
 		),
 	}
+
+
+def assignment_status(readiness, site):
+	statuses = {item.status for item in readiness["requirements"]}
+	if readiness["status"] == "Employee inactive" or statuses - {"Valid", "Expiring Soon", "Pending Verification"}:
+		return "Requirements unmet"
+	if statuses & {"Expiring Soon", "Pending Verification"}:
+		return "Action pending"
+	return "Ready" if site and statuses else "Not assessed"
+
+
+@frappe.whitelist(methods=["POST"])
+def get_assignment_readiness(employees, project, site, start_date, end_date):
+	"""Check the selected scheduling scope without returning employee profile data."""
+	require_login()
+	frappe.local.response_headers["Cache-Control"] = "no-store"
+	if not isinstance(employees, list) or len(employees) > 50 or any(
+		not isinstance(employee, str) or not employee for employee in employees
+	):
+		frappe.throw(_("Select up to 50 employees per readiness check."))
+	if not start_date or not end_date or getdate(start_date) > getdate(end_date):
+		frappe.throw(_("Select a valid assignment date range."))
+	start, end = getdate(start_date), getdate(end_date)
+	project_doc = frappe.get_doc("Project", project)
+	project_doc.check_permission("read")
+	project_doc.apply_fieldlevel_read_permissions()
+	customer = project_doc.get("customer")
+	if not customer or not employees:
+		return {}
+	requirements = get_requirements(customer, site)
+	rules = qualifications._get_rules(item.credential for item in requirements)
+	readable = frappe.get_list("Employee", filters={"name": ["in", employees]}, pluck="name", limit_page_length=0)
+	result = {}
+	for employee in readable:
+		doc = frappe.get_doc("Employee", employee)
+		if not doc.has_permission("read"):
+			continue
+		doc.apply_fieldlevel_read_permissions()
+		rows = doc.get(qualifications.QUALIFICATIONS_FIELD)
+		if rows is None:
+			continue
+		readiness = evaluate_readiness(doc, rows, requirements, rules, end, site, start_date=start)
+		readiness["inactive"] = readiness["status"] == "Employee inactive"
+		readiness["status"] = assignment_status(readiness, site)
+		result[employee] = readiness
 	return result
