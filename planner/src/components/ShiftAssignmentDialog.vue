@@ -19,13 +19,7 @@
           <Combobox
             label="Employee"
             v-model="form.employee"
-            :options="[
-              { label: `Select Employee`, value: '' },
-              ...employees.map((option) => ({
-                label: `${option.label}`,
-                value: option.value,
-              })),
-            ]"
+            :options="employeeOptions"
           />
         </div>
         <FormControl
@@ -111,6 +105,37 @@
             ]"
           />
         </div>
+
+        <section class="space-y-2 rounded border border-outline-gray-2 p-3 text-sm sm:col-span-2"
+          aria-label="Mobilisation readiness">
+          <div class="flex flex-wrap items-center gap-2">
+            <h4 class="font-medium">Mobilisation readiness</h4>
+            <span v-if="getId(form.employee)" class="rounded-full px-2 py-1 text-xs-medium"
+              :class="statusColor(selectedReadiness?.status)">
+              {{ selectedReadiness?.status || 'Not assessed' }}
+            </span>
+            <Button v-if="readinessScope" size="sm" :loading="checkingCandidates"
+              @click="checkCandidates">Check employee options</Button>
+            <label v-if="checkedCandidates" class="flex items-center gap-2">
+              <Checkbox v-model="readyOnly" />
+              Ready only
+            </label>
+          </div>
+          <p v-if="!readinessScope" class="text-ink-gray-6">Select a project and enter a start and end date to check readiness.</p>
+          <p v-else-if="checkingSelected || checkingCandidates" role="status">Checking readiness…</p>
+          <p v-if="readinessError" role="status">Some readiness checks could not be completed. Check your access or try again.</p>
+          <p v-if="selectedReadiness?.inactive" class="text-ink-gray-6">Employee inactive</p>
+          <ul v-if="selectedReadiness?.requirements.length" class="max-h-48 divide-y overflow-y-auto">
+            <li v-for="item in selectedReadiness.requirements" :key="item.name" class="py-1.5">
+              <strong>{{ item.credential }}</strong>
+              <span class="ml-2 rounded-full px-2 py-1 text-xs-medium"
+                :class="statusColor(item.status)">{{ item.status }}</span>
+              <div class="text-xs text-ink-gray-6">
+                {{ item.kind }} · {{ item.site || 'Customer-wide' }}<span v-if="item.expiry_date"> · Expires {{ item.expiry_date }}</span>
+              </div>
+            </li>
+          </ul>
+        </section>
 
         <div class="min-w-0">
           <Select
@@ -400,6 +425,7 @@
 <script setup lang="ts">
 import { Checkbox } from "frappe-ui";
 import Dialog from "./PlannerDialog.vue";
+import { statusColor } from "../utils/credentialStatus";
 import { Dropdown } from "frappe-ui";
 import { Combobox, Select } from "frappe-ui";
 import { reactive, ref, computed, watch } from "vue";
@@ -660,6 +686,87 @@ const changedValues = computed(() => Object.fromEntries(
     .filter((field) => getId(form[field]) !== (shiftAssignment.value?.doc?.[field] || ""))
     .map((field) => [field, getId(form[field])]),
 ));
+
+type Readiness = {
+  status: string;
+  inactive: boolean;
+  requirements: { name: string; credential: string; kind: string; site?: string; status: string; expiry_date?: string }[];
+};
+const readinessByEmployee = ref<Record<string, Readiness>>({});
+const checkingSelected = ref(false);
+const checkingCandidates = ref(false);
+const checkedCandidates = ref(false);
+const readyOnly = ref(false);
+const readinessError = ref(false);
+let scopeRevision = 0;
+
+const readinessScope = computed(() => {
+  const project = getId(form.custom_project);
+  const { start_date, end_date } = form;
+  if (!dialogOpen.value || !project || !start_date || !end_date || end_date < start_date) return null;
+  return { project, site: getId(form.shift_location), start_date, end_date };
+});
+const selectedEmployee = computed(() => getId(form.employee));
+const selectedReadiness = computed(() => readinessByEmployee.value[selectedEmployee.value]);
+const employeeOptions = computed(() => [
+  { label: "Select Employee", value: "" },
+  ...employees.value.flatMap(({ label, value }) => {
+    const readiness = readinessByEmployee.value[value];
+    if (readyOnly.value && readiness?.status !== "Ready" && value !== selectedEmployee.value) return [];
+    const status = readiness?.status || (checkedCandidates.value ? "Not assessed" : "");
+    return [{ label: status ? `${label} · ${status}` : label, value }];
+  }),
+]);
+
+async function fetchReadiness(ids: string[], revision: number) {
+  const request = createResource({ url: "verto.api.mobilisation.get_assignment_readiness" });
+  const result = await request.submit({ ...readinessScope.value, employees: ids });
+  if (revision === scopeRevision) Object.assign(readinessByEmployee.value, result);
+}
+
+async function checkCandidates() {
+  if (!readinessScope.value || checkingCandidates.value) return;
+  const revision = scopeRevision;
+  checkingCandidates.value = true;
+  readinessError.value = false;
+  const ids = employees.value.map(({ value }) => value);
+  try {
+    for (let index = 0; index < ids.length && revision === scopeRevision; index += 50) {
+      await fetchReadiness(ids.slice(index, index + 50), revision);
+    }
+    if (revision === scopeRevision) checkedCandidates.value = true;
+  } catch {
+    if (revision === scopeRevision) readinessError.value = true;
+  } finally {
+    if (revision === scopeRevision) checkingCandidates.value = false;
+  }
+}
+
+watch(readinessScope, () => {
+  scopeRevision++;
+  readinessByEmployee.value = {};
+  checkingCandidates.value = false;
+  checkedCandidates.value = false;
+  checkingSelected.value = false;
+  readinessError.value = false;
+  readyOnly.value = false;
+});
+
+watch([readinessScope, selectedEmployee], async ([scope, employee], _, onCleanup) => {
+  checkingSelected.value = false;
+  if (!scope || !employee || readinessByEmployee.value[employee]) return;
+  const revision = scopeRevision;
+  let current = true;
+  onCleanup(() => { current = false; });
+  checkingSelected.value = true;
+  try {
+    await fetchReadiness([employee], revision);
+  } catch {
+    if (current) readinessError.value = true;
+  } finally {
+    if (current) checkingSelected.value = false;
+  }
+});
 
 // --- Watchers
 watch(

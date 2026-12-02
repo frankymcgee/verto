@@ -172,3 +172,24 @@ Enabled induction entries publish their customer and site labels in the tenant's
 mobile credential catalogue. Induction evidence remains private and attached to
 the employee. Planner remembers the last customer, site and date until reload,
 so the same scope can be checked on the next employee's profile.
+
+### Readiness during shift assignment
+
+In the monthly or annual Planner, open a new or existing Shift Assignment and
+select the project, shift location and assignment dates. The project's Customer
+determines the customer-wide requirements. The shift location adds site
+requirements. For dated assignments the selected employee's badge and checklist
+update when the scheduling details change. Use **Check employee options** to
+add readiness labels to the employee picker and **Ready only** to narrow it.
+
+- **Ready** means the selected site was assessed and the applicable verified
+  credentials cover the whole date range.
+- **Action pending** means a requirement is awaiting verification or a valid
+  credential is approaching expiry.
+- **Requirements unmet** means a required credential is missing, invalid,
+  rejected, or fails to cover the date range, or the employee is inactive.
+- **Not assessed** covers incomplete scope, no applicable requirements and
+  employee records the scheduler cannot assess. Open-ended assignments require
+  an end date for the Planner to assess the full period.
+
+The badge is advisory and bookings continue to use the existing roster rules.

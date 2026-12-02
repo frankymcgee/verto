@@ -7,6 +7,7 @@ import { onMounted, ref, watch } from 'vue'
 import { Button, Dialog, FormControl, TabList, Tabs, TabTrigger, createResource } from 'frappe-ui'
 import { TabsContent } from 'reka-ui'
 import Link from './Link.vue'
+import { statusColor } from '../utils/credentialStatus'
 
 const props = defineProps({ employee: { type: Object, required: true } })
 const emit = defineEmits(['close'])
@@ -19,15 +20,7 @@ const checkError = ref(false)
 const customer = ref(lastScope.customer)
 const site = ref(lastScope.site)
 const mobilisationDate = ref(lastScope.mobilisationDate)
-function statusColor(status, validity = false) {
-  if (['Rejected', 'Expired', 'Missing', 'Evidence missing', 'Expiry missing', 'Not yet valid',
-    'Credential unavailable', 'Action required', 'Employee inactive'].includes(status)) {
-    return 'bg-surface-red-1 text-ink-red-7'
-  }
-  if (['Pending Verification', 'Expiring Soon'].includes(status)) return 'bg-surface-amber-1 text-ink-amber-8'
-  if (['Verified', 'Ready', 'Valid'].includes(status) && !validity) return 'bg-surface-green-1 text-ink-green-7'
-  return 'bg-surface-gray-2 text-ink-gray-6'
-}
+
 
 const fields = {
   name: 'Employee ID', company: 'Company', department: 'Department', designation: 'Designation',

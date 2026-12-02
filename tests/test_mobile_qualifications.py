@@ -47,6 +47,7 @@ class TestMobileQualifications(unittest.TestCase):
         self.enterContext(patch("sys.path", [str(ROOT), *sys.path]))
         self.frappe = ModuleType("frappe")
         self.frappe._ = lambda value: value
+        self.frappe._dict = AttrDict
         self.frappe.bold = lambda value: value
         self.frappe.whitelist = lambda **kwargs: lambda function: function
         self.frappe.session = SimpleNamespace(user="worker@example.test")
@@ -145,6 +146,40 @@ class TestMobileQualifications(unittest.TestCase):
         self.frappe.db.count.return_value = 4
         with self.assertRaises(PermissionError):
             self.mobilisation.get_employee_profile("EMP-001", customer="Example", site="Site A")
+
+    def test_assignment_readiness_checks_both_dates_and_respects_employee_permissions(self):
+        self.employee.has_permission = Mock(return_value=True)
+        self.employee.apply_fieldlevel_read_permissions = Mock()
+        self.employee.qualifications = [AttrDict(
+            qualification="First Aid", is_current=1, verification_status="Verified",
+            issue_date="2026-12-02", expiry_date="2026-12-15",
+        )]
+        original_get_doc = self.frappe.get_doc.side_effect
+        project = AttrDict(customer="Example", check_permission=Mock(), apply_fieldlevel_read_permissions=Mock())
+        self.frappe.get_doc.side_effect = lambda doctype, name: (
+            original_get_doc(doctype, name) if doctype == "Employee" else project
+        )
+        requirement = AttrDict(name="CUSTOMER", credential="First Aid", site=None, kind="Qualification")
+        self.frappe.get_list = Mock(side_effect=lambda doctype, **kwargs: (
+            ["EMP-001"] if doctype == "Employee" else [requirement]
+        ))
+        self.frappe.db.count = Mock(return_value=1)
+        check = self.mobilisation.get_assignment_readiness
+        for start, end, status in [
+            ("2026-12-01", "2026-12-03", "Not yet valid"),
+            ("2026-12-02", "2026-12-15", "Expiring Soon"),
+            ("2026-12-02", "2026-12-16", "Expired"),
+        ]:
+            with self.subTest(status=status):
+                result = check(["EMP-001", "UNREADABLE"], "PROJ-001", "Site A", start, end)
+                self.assertEqual(list(result), ["EMP-001"])
+                self.assertEqual(result["EMP-001"]["requirements"][0].status, status)
+                expected = "Action pending" if status == "Expiring Soon" else "Requirements unmet"
+                self.assertEqual(result["EMP-001"]["status"], expected)
+                self.assertNotIn("profile", result["EMP-001"])
+        self.assertNotIn("status", requirement)
+        self.employee.has_permission.return_value = False
+        self.assertEqual(check(["EMP-001"], "PROJ-001", "Site A", "2026-12-02", "2026-12-15"), {})
 
     def load(self, name, path):
         spec = importlib.util.spec_from_file_location(name, ROOT / path)
