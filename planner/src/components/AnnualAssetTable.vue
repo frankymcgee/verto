@@ -53,8 +53,12 @@
         </th>
         <td v-for="cell in row.cells" :key="cell.day.date" :colspan="cell.span" :class="dayClass(cell.day)">
           <button v-if="cell.allocation" type="button" class="asset-bar"
-            :class="tones[cell.allocation.allocation_type]" :title="allocationLabel(cell.allocation)"
-            @click="openBooking(cell.allocation)">
+            :class="tones[cell.allocation.allocation_type]"
+            :style="{ borderLeftColor: accentColors[cell.allocation.allocation_type] }"
+            @mouseenter="showAllocationHover(row.asset, cell.allocation, $event)"
+            @mousemove="emit('moveHover', $event)"
+            @mouseleave="emit('leaveHover')"
+            @click="emit('clearHover'); openBooking(cell.allocation)">
             {{ allocationLabel(cell.allocation) }}
           </button>
           <button v-else-if="data?.can_create" type="button" class="asset-empty"
@@ -110,6 +114,8 @@ import { computed, ref, watch } from 'vue'
 import { Button, FormControl, Select, createResource } from 'frappe-ui'
 import Link from './Link.vue'
 import PlannerDialog from './PlannerDialog.vue'
+import type { HoverCard } from './YearHoverCard.vue'
+import { dayjs } from '../utils'
 
 type Day = { date: string; isWeekend: boolean; isToday: boolean; isMonthStart?: boolean }
 type Asset = { name: string; asset_name: string; asset_category: string; status: string }
@@ -128,6 +134,12 @@ const props = defineProps<{
   labelWidth: number
   dayWidth: number
   days: Day[]
+}>()
+const emit = defineEmits<{
+  showHover: [key: string, card: HoverCard, event: MouseEvent]
+  moveHover: [event: MouseEvent]
+  leaveHover: []
+  clearHover: []
 }>()
 const data = ref<Dataset>()
 const vehicleNotice = computed(() => {
@@ -173,13 +185,49 @@ const tones: Record<Kind, string> = {
 }
 const blocked = (asset: Asset) => ['Sold', 'Scrapped', 'In Maintenance', 'Out of Order', 'Work In Progress'].includes(asset.status)
 const dayClass = (day: Day) => ({ 'asset-weekend': day.isWeekend, 'asset-month-start': day.isMonthStart })
-const allocationLabel = (a: Allocation) => a.allocation_type === 'Booking' ? (a.project_name || 'Booking') : a.allocation_type
+const allocationLabel = (a: Allocation) =>
+  a.allocation_type === 'Booking' ? (a.project_name || a.site || 'Booking') : a.allocation_type
+
+const accentColors: Record<Kind, string> = {
+  Booking: '#3b82f6',
+  Maintenance: '#d97706',
+  Unavailable: '#6b7280',
+}
+const badgeTones: Record<Kind, HoverCard['badgeTone']> = {
+  Booking: 'blue',
+  Maintenance: 'yellow',
+  Unavailable: 'gray',
+}
+
+function showAllocationHover(resource: Resource, allocation: Allocation, event: MouseEvent) {
+  const kind = allocation.allocation_type
+  emit('showHover', `allocation:${allocation.name}`, {
+    type: 'allocation',
+    kicker: allocation.vehicle ? 'Vehicle allocation' : 'Asset allocation',
+    title: resource.asset_name,
+    subtitle: [resource.name, resource.asset_category].filter(Boolean).join(' · '),
+    badge: kind,
+    badgeTone: badgeTones[kind],
+    accent: accentColors[kind],
+    rows: [
+      { label: 'Allocation', value: allocation.name },
+      { label: 'Company', value: props.company },
+      { label: 'Project', value: allocation.project_name || allocation.project },
+      { label: 'Task', value: allocation.task },
+      { label: 'Site', value: allocation.site },
+      { label: 'Start date', value: dayjs(allocation.start_date).format('DD MMM YYYY') },
+      { label: 'End date', value: dayjs(allocation.end_date).format('DD MMM YYYY') },
+    ],
+    note: allocation.notes,
+  }, event)
+}
 let revision = 0
 
 async function refresh() {
   const first = props.days[0]?.date
   const last = props.days.at(-1)?.date
   if (!first || !last || !props.company) return
+  emit('clearHover')
   const requested = ++revision
   loading.value = true
   loadError.value = false
@@ -236,7 +284,10 @@ const visibleRows = computed(() => {
     asset, cells: toCells(allocations.get(asset.key) || []),
   }))
 })
-watch(search, () => { rowLimit.value = 40 })
+watch(search, () => {
+  rowLimit.value = 40
+  emit('clearHover')
+})
 
 function openBooking(allocation: Allocation | null = null, key = '', date = '') {
   editing.value = allocation
@@ -302,7 +353,7 @@ defineExpose({ refresh })
 .asset-weekend { background: var(--planner-subtle, #f9fafb); }
 .asset-month-start { border-left: 2px solid #9ca3af; }
 .asset-bar, .asset-empty { display: block; width: 100%; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.asset-bar { padding: 4px; border-radius: 3px; text-align: left; font-size: 11px; }
+.asset-bar { border-left: 3px solid transparent; padding: 4px; border-radius: 3px; text-align: left; font-size: 11px; }
 .asset-empty { min-height: 25px; color: transparent; }
 .asset-empty:hover, .asset-empty:focus-visible { color: var(--planner-text, #374151); background: var(--planner-subtle, #f3f4f6); }
 </style>

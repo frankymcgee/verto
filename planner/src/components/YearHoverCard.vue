@@ -63,7 +63,7 @@ export type HoverCardRow = {
 }
 
 export type HoverCard = {
-  type: 'shift' | 'project' | 'leave' | 'day-marker' | 'employee'
+  type: 'shift' | 'project' | 'leave' | 'day-marker' | 'employee' | 'allocation'
   kicker: string
   title: string
   subtitle?: string
@@ -321,7 +321,8 @@ defineExpose({ setHoverCard, moveHoverCard, scheduleClearHoverCard, clearHoverCa
   line-height: 1.2;
 }
 
-.year-hover-card-project .year-hover-card-value {
+.year-hover-card-project .year-hover-card-value,
+.year-hover-card-allocation .year-hover-card-value {
   white-space: normal !important;
   overflow: visible !important;
   text-overflow: clip !important;
@@ -344,6 +345,12 @@ defineExpose({ setHoverCard, moveHoverCard, scheduleClearHoverCard, clearHoverCa
   border-color: rgb(251 207 232);
   background: rgb(253 242 248);
   color: rgb(157 23 77);
+}
+
+.year-hover-card-allocation .year-hover-card-note {
+  border-color: var(--planner-line, rgb(229 231 235));
+  background: var(--planner-subtle, rgb(249 250 251));
+  color: var(--planner-text, rgb(31 41 55));
 }
 
 .year-hover-card-day-marker .year-hover-card-note {

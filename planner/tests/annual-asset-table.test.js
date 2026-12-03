@@ -11,6 +11,10 @@ it('uses the annual roster dimensions even with a long allocation label', async 
       name: 'ALLOC-001', asset: 'UTE-001', allocation_type: 'Booking',
       project: 'PROJ-0001', project_name: 'A long project name that must fit inside two days',
       start_date: '2026-12-01', end_date: '2026-12-02',
+    }, {
+      name: 'ALLOC-002', asset: 'UTE-001', allocation_type: 'Booking',
+      site: 'Workshop', start_date: '2026-12-03', end_date: '2026-12-03',
+      notes: 'Collect keys from reception',
     }],
   }))
   const wrapper = mount(AnnualAssetTable, {
@@ -31,6 +35,16 @@ it('uses the annual roster dimensions even with a long allocation label', async 
     expect(vehicleRow.text()).toContain('Toyota Hilux')
     expect(vehicleRow.text()).toContain('1ABC123')
     expect(vehicleRow.find('.asset-bar').exists()).toBe(false)
+    const siteBooking = assetRow.findAll('.asset-bar')[1]
+    expect(siteBooking.text()).toBe('Workshop')
+    await siteBooking.trigger('mouseenter')
+    const [key, card] = wrapper.emitted('showHover')[0]
+    expect(key).toBe('allocation:ALLOC-002')
+    expect(card).toMatchObject({
+      type: 'allocation', title: 'Utility vehicle', badge: 'Booking',
+      accent: '#3b82f6', note: 'Collect keys from reception',
+    })
+    expect(card.rows).toContainEqual({ label: 'Site', value: 'Workshop' })
   } finally {
     wrapper.unmount()
   }

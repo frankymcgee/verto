@@ -10,7 +10,10 @@
    You can add a Shift Location with or without a project.
 3. Choose **Maintenance** or **Unavailable** to reserve dates for work or
    downtime. These blocks are entered in Planner as asset allocations.
-4. Select an allocation span to review it. Users with write access can edit
+4. Hover over an allocation span to see its resource, project, task, site,
+   dates and notes. The card's left edge uses the allocation colour. Booking
+   bars use the project name, then the site, then **Booking**.
+   Select a span to open the allocation. Users with write access can edit
    it or cancel it. Cancelled allocations remain on record and free the dates.
 
 Allocations reserve whole days, including the start and end dates. The server
