@@ -182,7 +182,8 @@ requirements. For dated assignments the selected employee's badge and checklist
 update when the scheduling details change. Planner starts a bounded readiness
 scan for existing dated shifts when the roster loads. Opening Shift Assignment
 checks all employee options automatically once the project and dates are known.
-Choose **Ready only** to narrow the checked employee options.
+The employee picker and selected employee text use the same colours as the
+readiness badges. Choose **Ready only** to narrow the checked employee options.
 
 - **Ready** means the selected site was assessed and the applicable verified
   credentials cover the whole date range.

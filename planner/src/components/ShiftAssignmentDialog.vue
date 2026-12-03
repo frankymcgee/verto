@@ -20,7 +20,12 @@
             label="Employee"
             v-model="form.employee"
             :options="employeeOptions"
-          />
+            :class="selectedEmployeeTextColor"
+          >
+            <template #item-label="{ item }">
+              <span class="truncate" :class="employeeTextColor(item.value)">{{ item.label }}</span>
+            </template>
+          </Combobox>
         </div>
         <FormControl
           type="text"
@@ -702,12 +707,24 @@ const readinessScope = computed(() => {
 });
 const selectedEmployee = computed(() => getId(form.employee));
 const selectedReadiness = computed(() => readinessByEmployee.value[selectedEmployee.value]);
+const employeeReadinessStatus = (employee: string) =>
+  readinessByEmployee.value[employee]?.status || (employee && checkedCandidates.value ? "Not assessed" : "");
+
+const employeeTextClasses: Record<string, [string, string]> = {
+  "Ready": ["text-ink-green-7", "[&_input]:text-ink-green-7"],
+  "Action pending": ["text-ink-amber-8", "[&_input]:text-ink-amber-8"],
+  "Requirements unmet": ["text-ink-red-7", "[&_input]:text-ink-red-7"],
+  "Not assessed": ["text-ink-gray-6", "[&_input]:text-ink-gray-6"],
+};
+const employeeTextColor = (employee: string) => employeeTextClasses[employeeReadinessStatus(employee)]?.[0];
+const selectedEmployeeTextColor = computed(() => employeeTextClasses[employeeReadinessStatus(selectedEmployee.value)]?.[1]);
+
 const employeeOptions = computed(() => [
   { label: "Select Employee", value: "" },
   ...employees.value.flatMap(({ label, value }) => {
     const readiness = readinessByEmployee.value[value];
     if (readyOnly.value && readiness?.status !== "Ready" && value !== selectedEmployee.value) return [];
-    const status = readiness?.status || (checkedCandidates.value ? "Not assessed" : "");
+    const status = employeeReadinessStatus(value);
     return [{ label: status ? `${label} · ${status}` : label, value }];
   }),
 ]);
