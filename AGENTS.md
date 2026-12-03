@@ -36,7 +36,7 @@
 | Handover assistance | `frontend/src/components/HandoverDraftPanel.vue`, `verto/api/mobile/handover_draft.py`: selected shift window, readable sources and explicitly applied draft rows |
 | Timesheets | `verto/verto/doctype/daily_timesheet/`, `verto/api/internal_timesheet_approval.py`, `verto/api/timesheet_exceptions.py`, `verto/api/mobile/timesheet_*.py`: processing, validation, queue, reminders and limits |
 | Internal review / client signing | `verto/verto/page/internal_timesheet_approval/`, `verto/api/timesheet_approval.py`, `verto/api/timesheet_signing.py`: separate internal and client approvals, rejection and audit |
-| Planner | `planner/`, `verto/api/planner*.py`: rosters, allocations, leave, staffing, task groups, project statuses and collaboration |
+| Planner | `planner/`, `verto/api/planner*.py`: rosters, allocations, leave, staffing, task groups, project statuses, annual asset allocations and collaboration |
 | Investigations | `investigations/`, `verto/api/investigations.py`, investigation DocTypes: chronological workflow, 5 Whys/ICAM, evidence/actions and PDF reporting |
 | PERI and JHA | `verto/api/peri/`, `verto/api/ai_tools.py`, `verto/api/mobile/voice_jha*.py`, related Vue components: dashboards/filters, photo review, voice/paper import, incident learning and lifecycle |
 | Site configuration | `verto/install.py`, `verto/hooks.py`, fixtures, custom fields and Verto Mobile Settings: setup, permissions, branding and optional integrations |
