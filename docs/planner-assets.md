@@ -24,3 +24,10 @@ The site needs the Verto migration to create **Verto Asset Allocation**. By
 default Planner Managers and System Managers can create and edit allocations.
 Planner Users can view them. Normal Asset, Company, Project, Task and Shift
 Location permissions still apply.
+
+### If vehicles are missing
+
+Check that the scheduler has **Read** permission for the **Vehicle** DocType
+and that each Vehicle's **Company** matches the Planner company. On a site with
+one company, readable vehicles with a blank Company appear under that company.
+On a multi-company site, set the Company on each Vehicle before scheduling it.

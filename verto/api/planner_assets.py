@@ -19,6 +19,14 @@ def allocation_resource(doc):
     return ("Asset", "asset", asset) if asset else ("Vehicle", "vehicle", vehicle)
 
 
+def sole_company():
+    # Legacy Vehicles may have no Company. Their ownership is only unambiguous
+    # when the entire site has one company.
+    if frappe.db.count("Company") == 1:
+        return frappe.db.get_value("Company", {}, "name")
+    return None
+
+
 def validate_allocation(doc):
     doctype, link_field, resource = allocation_resource(doc)
     previous = doc.get_doc_before_save()
@@ -32,6 +40,10 @@ def validate_allocation(doc):
     fields = ["company", "status", "docstatus"] if doctype == "Asset" else ["company"]
     resource_state = frappe.db.get_value(doctype, resource, fields, as_dict=True, for_update=True)
     doc.company = resource_state.company
+    if doctype == "Vehicle" and not doc.company:
+        doc.company = sole_company()
+        if doc.company:
+            frappe.get_doc("Company", doc.company).check_permission("read")
     if not doc.company:
         frappe.throw(_("Set a company on the resource before making an allocation."))
     if doc.status == "Cancelled":
@@ -79,9 +91,16 @@ def get_year(company, start_date, end_date):
     assets = frappe.get_list("Asset", filters={"company": company, "docstatus": 1},
                             fields=["name", "asset_name", "asset_category", "status"],
                             order_by="asset_name asc, name asc", limit_page_length=0) if frappe.has_permission("Asset", "read") else []
-    vehicles = frappe.get_list("Vehicle", filters={"company": company},
-                               fields=["name", "license_plate", "make", "model"],
-                               order_by="license_plate asc", limit_page_length=0) if frappe.has_permission("Vehicle", "read") else []
+    vehicle_access = frappe.has_permission("Vehicle", "read")
+    vehicles = []
+    if vehicle_access:
+        company_filters = [["company", "=", company]]
+        if sole_company() == company:
+            company_filters.append(["company", "is", "not set"])
+        vehicles = frappe.get_list(
+            "Vehicle", or_filters=company_filters, fields=["name", "license_plate", "make", "model"],
+            order_by="license_plate asc", limit_page_length=0,
+        )
     filters = {"company": company, "status": "Active", "start_date": ["<=", end], "end_date": [">=", start]}
     fields = ["name", "asset", "vehicle", "allocation_type", "project", "task", "site",
               "start_date", "end_date", "notes", "modified"]
@@ -96,6 +115,7 @@ def get_year(company, start_date, end_date):
     return {
         "assets": [asset for asset in assets if asset.name in allocated or asset.status not in ("Sold", "Scrapped")],
         "vehicles": vehicles,
+        "vehicle_access": bool(vehicle_access),
         "allocations": allocations,
         "can_create": frappe.has_permission(DOCTYPE, "create"),
         "can_write": frappe.has_permission(DOCTYPE, "write"),
