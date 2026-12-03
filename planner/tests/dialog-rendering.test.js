@@ -11,6 +11,7 @@ import ProjectSpanDialog from '../src/components/ProjectSpanDialog.vue'
 import ShiftAssignmentDialog from '../src/components/ShiftAssignmentDialog.vue'
 import LeaveApplicationDialog from '../src/components/LeaveApplicationDialog.vue'
 import { dayjs } from '../src/utils'
+import { usePlannerBootstrap } from '../src/utils/bootstrap'
 
 let wrapper, project, events, gridUpdates, profileCalls, shiftTypes
 const employees = [{ name: 'EMP-DIALOG', employee_name: 'Alex' }]
@@ -142,6 +143,7 @@ describe('Planner dialog rendering', () => {
       { name: 'NS', custom_planner_active: 1 },
       { name: 'OLD', custom_planner_active: 0 },
     ]
+    await usePlannerBootstrap().fetch()
     events['EMP-DIALOG'][0].name = 'SHIFT-INACTIVE-TYPE'
     await open()
     await wrapper.find('.year-employee-row .year-cell:nth-child(2)').trigger('click')
