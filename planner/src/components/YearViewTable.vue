@@ -2,7 +2,7 @@
   <PlannerTableSurface>
   <div
     class="year-roster-shell flex flex-col gap-0"
-    :class="loading && 'animate-pulse pointer-events-none'"
+    :class="[{ 'year-assets-active': resourceMode === 'assets' }, loading && 'animate-pulse pointer-events-none']"
     :style="maxHeightPx ? { height: maxHeightPx + 'px' } : {}"
   >
     <!-- Annual project / planning view. This is intentionally separate from employees. -->
@@ -333,9 +333,41 @@
         :style="{ maxHeight: employeeTableMaxHeight + 'px' }"
         @scroll.passive="onEmployeeScroll"
       >
-        <AnnualAssetTable v-if="resourceMode === 'assets'" ref="assetTable"
-          :company="employeeFilters.company || ''" :days="daysOfYear" :months="monthGroups"
-          :label-width="LEFT_COLUMN_WIDTH" :day-width="DAY_COLUMN_WIDTH" />
+        <div v-if="resourceMode === 'assets'" class="year-table-stage">
+          <div v-if="showTodayOverlay" class="year-today-overlay" :style="todayOverlayStyle" aria-hidden="true" />
+          <AnnualAssetTable ref="assetTable" :company="employeeFilters.company || ''" :days="daysOfYear"
+            :label-width="LEFT_COLUMN_WIDTH" :day-width="DAY_COLUMN_WIDTH">
+            <template #months>
+              <th
+                v-for="month in monthGroups"
+                :key="`employee-month-${month.key}`"
+                class="year-month-header border-b border-r bg-gray-50 text-center font-semibold text-gray-700"
+                :colspan="month.days"
+              >
+                {{ month.label }}
+              </th>
+            </template>
+            <template #dates>
+              <th
+                v-for="day in daysOfYear"
+                :key="`employee-day-${day.date}`"
+                class="year-day-header border-b border-r bg-white text-center font-medium"
+                :class="{
+                  'year-month-start': day.isMonthStart,
+                  'year-weekend': day.isWeekend,
+                  ...dayHeaderMarkerClass(day.date),
+                }"
+                :title="dayHeaderTitle(day.date)"
+                @mouseenter="showDayMarkerHover(day.date, $event)"
+                @mousemove="moveHoverCard"
+                @mouseleave="() => scheduleClearHoverCard()"
+              >
+                <div class="text-[10px] leading-none text-gray-500">{{ day.weekday }}</div>
+                <div class="mt-0.5 text-[11px] leading-none">{{ day.day }}</div>
+              </th>
+            </template>
+          </AnnualAssetTable>
+        </div>
         <div v-else class="year-table-stage">
           <div
             v-if="showTodayOverlay"
@@ -3354,6 +3386,8 @@ const profileEmployee = ref<{ name: string; label: string } | null>(null);
 </script>
 
 <style scoped>
+.year-assets-active .year-roster-scroller { scrollbar-gutter: stable; }
+
 .year-section-toggle {
   display: inline-flex;
   align-items: center;

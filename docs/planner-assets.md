@@ -2,7 +2,9 @@
 
 1. Open Planner and select **Annual**, a company, and **Assets**. The Projects
    timeline and the Assets grid scroll together. Search by asset name, ID, or
-   category to narrow the asset grid.
+   category to narrow the grid. ERPNext Vehicle records for the selected company
+   appear alongside Assets, with the registration, make and model. You need
+   read permission for each register you want to see.
 2. Select an empty day or **Book asset**. A booking requires a project from
    the asset's company. You can also link a project task and a Shift Location.
 3. Choose **Maintenance** or **Unavailable** to reserve dates for work or
@@ -11,8 +13,10 @@
    it or cancel it. Cancelled allocations remain on record and free the dates.
 
 Allocations reserve whole days, including the start and end dates. The server
-rejects overlapping bookings or blocks for the same asset. ERPNext Asset
+rejects overlapping bookings or blocks for the same asset or vehicle. ERPNext Asset
 records are the source of the asset names, categories and current status.
+A Vehicle and an Asset are scheduled independently, so use one register entry
+for a unit that exists in both registers.
 Assets marked In Maintenance or Out of Order cannot receive new bookings.
 ERPNext maintenance status does not populate dated blocks automatically.
 

@@ -6,6 +6,7 @@ import AnnualAssetTable from '../src/components/AnnualAssetTable.vue'
 it('uses the annual roster dimensions even with a long allocation label', async () => {
   setConfig('resourceFetcher', vi.fn().mockResolvedValue({
     assets: [{ name: 'UTE-001', asset_name: 'Utility vehicle', status: 'Submitted' }],
+    vehicles: [{ name: 'UTE-001', license_plate: '1ABC123', make: 'Toyota', model: 'Hilux' }],
     allocations: [{
       name: 'ALLOC-001', asset: 'UTE-001', allocation_type: 'Booking',
       project: 'A long project name that must fit inside two days',
@@ -18,7 +19,6 @@ it('uses the annual roster dimensions even with a long allocation label', async 
       days: [1, 2, 3].map(day => ({
         date: `2026-12-0${day}`, day: String(day), weekday: '', isWeekend: false, isToday: false,
       })),
-      months: [{ key: '2026-12', label: 'Dec', days: 3 }],
     },
   })
   try {
@@ -26,7 +26,11 @@ it('uses the annual roster dimensions even with a long allocation label', async 
     const table = wrapper.get('table').element
     expect(table.style.width).toBe('384px')
     expect(table.style.getPropertyValue('--asset-day-width')).toBe('28px')
-    expect(wrapper.get('tbody td[colspan="2"] .asset-bar').text()).toContain('A long project name')
+    const [assetRow, vehicleRow] = wrapper.findAll('tbody tr')
+    expect(assetRow.get('td[colspan="2"] .asset-bar').text()).toContain('A long project name')
+    expect(vehicleRow.text()).toContain('Toyota Hilux')
+    expect(vehicleRow.text()).toContain('1ABC123')
+    expect(vehicleRow.find('.asset-bar').exists()).toBe(false)
   } finally {
     wrapper.unmount()
   }
