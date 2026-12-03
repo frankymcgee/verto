@@ -9,7 +9,7 @@ it('uses the annual roster dimensions even with a long allocation label', async 
     vehicles: [{ name: 'UTE-001', license_plate: '1ABC123', make: 'Toyota', model: 'Hilux' }],
     allocations: [{
       name: 'ALLOC-001', asset: 'UTE-001', allocation_type: 'Booking',
-      project: 'A long project name that must fit inside two days',
+      project: 'PROJ-0001', project_name: 'A long project name that must fit inside two days',
       start_date: '2026-12-01', end_date: '2026-12-02',
     }],
   }))

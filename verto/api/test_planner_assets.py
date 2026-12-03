@@ -79,3 +79,11 @@ class TestPlannerAssets(TestCase):
         self.lookup.side_effect = [self.state]
         with patch.object(frappe.db, "count", return_value=2), self.assertRaises(frappe.ValidationError):
             planner_assets.validate_allocation(self.doc)
+
+    def test_booking_without_project_keeps_dates_and_clears_task(self):
+        self.doc.project = None
+        self.doc.task = "OLD-TASK"
+        planner_assets.validate_allocation(self.doc)
+        self.assertIsNone(self.doc.task)
+        self.project.check_permission.assert_not_called()
+        self.assertEqual(self.lookup.call_args.args[1]["end_date"], [">=", "2026-12-03"])

@@ -35,6 +35,8 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  titleOnly: Boolean,
+  selectedLabel: String,
   label: {
     type: String,
     default: "",
@@ -69,7 +71,7 @@ const options = createResource({
     return data.map((doc) => {
       const title = doc.description?.split(",")[0].trim();
       return {
-        label: title && title !== doc.value ? `${title} : ${doc.value}` : doc.value,
+        label: props.titleOnly ? (doc.label || doc.value) : (title && title !== doc.value ? `${title} : ${doc.value}` : doc.value),
         value: doc.value,
       };
     });
@@ -90,8 +92,12 @@ watch(
 
 const displayOptions = computed(() => {
   const results = options.data || [];
-  const selected = selectedOption.value;
-  if (!selected || selected.value !== props.modelValue) return results;
+  const selected = selectedOption.value?.value === props.modelValue
+    ? selectedOption.value
+    : props.modelValue && props.selectedLabel
+      ? { label: props.selectedLabel, value: props.modelValue }
+      : null;
+  if (!selected) return results;
 
   if (results.some((item) => item.value === selected.value)) {
     return results.map((item) => item.value === selected.value ? selected : item);
