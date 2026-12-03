@@ -65,13 +65,7 @@
           <Select
             label="Shift Type"
             v-model="form.shift_type"
-            :options="[
-              { label: `Select Shift Type`, value: '' },
-              ...(shiftTypes.data || []).map((shiftType) => ({
-                label: `${shiftType}`,
-                value: shiftType,
-              })),
-            ]"
+            :options="shiftTypeOptions"
           />
         </div>
 
@@ -992,10 +986,30 @@ const designationOptions = computed(() => {
 watch(() => getId(form.custom_project), (project) => {
   if (!project) form.custom_project_designation = "";
 });
-const shiftTypes = computed(() => {
-  const names: string[] = (bootstrap.data?.references?.shift_type || []).map((row: { name: string }) => row.name);
+const shiftTypes = computed<{ name: string; custom_planner_active?: number | string }[]>(
+  () => bootstrap.data?.references?.shift_type || [],
+);
+const inactiveShiftTypes = computed(() => new Set(
+  shiftTypes.value.filter((row) => String(row.custom_planner_active) === "0").map((row) => row.name),
+));
+const shiftTypeOptions = computed(() => {
+  const options = shiftTypes.value
+    .filter(({ name }) => !inactiveShiftTypes.value.has(name))
+    .map(({ name }) => ({ label: name, value: name, disabled: false }));
+  const saved = shiftAssignment.value?.doc?.shift_type;
   const selected = getId(form.shift_type);
-  return { data: selected && !names.includes(selected) ? [selected, ...names] : names };
+  if (selected && !options.some(({ value }) => value === selected)) {
+    const inactive = inactiveShiftTypes.value.has(selected);
+    if (!inactive || selected === saved) {
+      options.unshift({ label: inactive ? `${selected} (inactive)` : selected, value: selected, disabled: inactive });
+    }
+  }
+  return [{ label: "Select Shift Type", value: "", disabled: false }, ...options];
+});
+watch([inactiveShiftTypes, () => getId(form.shift_type)], ([inactive, selected]) => {
+  if (inactive.has(selected) && selected !== shiftAssignment.value?.doc?.shift_type) {
+    form.shift_type = "";
+  }
 });
 const shiftLocations = computed(() => ({ data: (bootstrap.data?.references?.shift_location || []).map((row: { name: string }) => row.name) }));
 

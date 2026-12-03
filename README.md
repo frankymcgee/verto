@@ -42,6 +42,10 @@ compatibility target.
 
 ### Planner and project controls
 
+- Use **Active in Planner** on a Shift Type to control availability in the
+  Shift Assignment dropdown. Existing assignments still display their saved
+  shift type.
+
 - Project rosters, day/night/fly/stand-down shifts, staffing roles and allocation
   editing, leave indicators, live collaboration and project-aware task dates.
 - Click an employee name in the monthly or annual Planner to open their profile
