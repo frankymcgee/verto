@@ -41,7 +41,7 @@ beforeEach(() => {
     if (url.endsWith('get_project_planner_details')) return structuredClone({ ...project, execution_tasks: [] })
     if (url.endsWith('planner_leave.get_details')) return { name: 'LEAVE-DIALOG', fields: [], values: {}, docstatus: 1, status: 'Approved' }
     if (url.endsWith('get_values')) return { name: params.name, employee_name: 'Alex', company: 'MSS', department: 'Operations' }
-    if (url === 'frappe.client.get') return { name: 'SHIFT-DIALOG', employee: 'EMP-DIALOG', employee_name: 'Alex',
+    if (url === 'frappe.client.get') return { name: params.name, employee: 'EMP-DIALOG', employee_name: 'Alex',
       start_date: '2026-01-01', end_date: '2026-01-01', shift_type: 'DS', status: 'Active' }
     if (url === 'frappe.client.get_list') return []
     if (url.endsWith('get_bootstrap')) return { references: { shift_type: shiftTypes, shift_location: [], designation: [] }, projects: [] }
@@ -142,6 +142,7 @@ describe('Planner dialog rendering', () => {
       { name: 'NS', custom_planner_active: 1 },
       { name: 'OLD', custom_planner_active: 0 },
     ]
+    events['EMP-DIALOG'][0].name = 'SHIFT-INACTIVE-TYPE'
     await open()
     await wrapper.find('.year-employee-row .year-cell:nth-child(2)').trigger('click')
     await settle()
