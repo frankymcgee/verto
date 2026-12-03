@@ -179,8 +179,10 @@ In the monthly or annual Planner, open a new or existing Shift Assignment and
 select the project, shift location and assignment dates. The project's Customer
 determines the customer-wide requirements. The shift location adds site
 requirements. For dated assignments the selected employee's badge and checklist
-update when the scheduling details change. Use **Check employee options** to
-add readiness labels to the employee picker and **Ready only** to narrow it.
+update when the scheduling details change. Planner starts a bounded readiness
+scan for existing dated shifts when the roster loads. Opening Shift Assignment
+checks all employee options automatically once the project and dates are known.
+Choose **Ready only** to narrow the checked employee options.
 
 - **Ready** means the selected site was assessed and the applicable verified
   credentials cover the whole date range.

@@ -45,6 +45,9 @@ def changed_files(event_name, event):
 if __name__ == "__main__":
     name = os.environ["GITHUB_EVENT_NAME"]
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
-    checks = select_checks(name, event, changed_files(name, event), os.environ.get("GITHUB_REF", ""))
+    ref = os.environ.get("GITHUB_REF", "")
+    needs_diff = name == "pull_request" or (name == "push" and ref == "refs/heads/version-16")
+    paths = changed_files(name, event) if needs_diff else []
+    checks = select_checks(name, event, paths, ref)
     with open(os.environ["GITHUB_OUTPUT"], "a") as output:
         output.write(f"integration={str(checks[0]).lower()}\nfresh={str(checks[1]).lower()}\n")
