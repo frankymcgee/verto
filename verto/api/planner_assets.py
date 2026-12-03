@@ -11,23 +11,33 @@ UNAVAILABLE_STATUSES = ("Sold", "Scrapped", "Cancelled", "Work In Progress", "In
 EDITABLE_FIELDS = ("allocation_type", "project", "task", "site", "start_date", "end_date", "notes")
 
 
+def allocation_resource(doc):
+    asset = getattr(doc, "asset", None)
+    vehicle = getattr(doc, "vehicle", None)
+    if bool(asset) == bool(vehicle):
+        frappe.throw(_("Select exactly one Asset or Vehicle."))
+    return ("Asset", "asset", asset) if asset else ("Vehicle", "vehicle", vehicle)
+
+
 def validate_allocation(doc):
+    doctype, link_field, resource = allocation_resource(doc)
     previous = doc.get_doc_before_save()
-    if previous and previous.asset != doc.asset:
-        frappe.throw(_("The asset on an allocation cannot be changed."))
+    if previous and allocation_resource(previous) != (doctype, link_field, resource):
+        frappe.throw(_("The resource on an allocation cannot be changed."))
     if not doc.start_date or not doc.end_date or getdate(doc.end_date) < getdate(doc.start_date):
         frappe.throw(_("Enter an end date on or after the start date."))
-    asset = frappe.get_doc("Asset", doc.asset)
-    asset.check_permission("read")
+    frappe.get_doc(doctype, resource).check_permission("read")
     # Serialize all writes for a unit. The overlap query is also a locking read
     # so it sees commits made while this transaction waited for the asset row.
-    asset_state = frappe.db.get_value("Asset", doc.asset, ["company", "status", "docstatus"],
-                                     as_dict=True, for_update=True)
-    doc.company = asset_state.company
+    fields = ["company", "status", "docstatus"] if doctype == "Asset" else ["company"]
+    resource_state = frappe.db.get_value(doctype, resource, fields, as_dict=True, for_update=True)
+    doc.company = resource_state.company
+    if not doc.company:
+        frappe.throw(_("Set a company on the resource before making an allocation."))
     if doc.status == "Cancelled":
         return
     if doc.allocation_type == "Booking":
-        if asset_state.docstatus != 1 or asset_state.status in UNAVAILABLE_STATUSES:
+        if doctype == "Asset" and (resource_state.docstatus != 1 or resource_state.status in UNAVAILABLE_STATUSES):
             frappe.throw(_("This asset is not available to book."))
         if not doc.project:
             frappe.throw(_("Select a project for this booking."))
@@ -47,19 +57,19 @@ def validate_allocation(doc):
         frappe.get_doc("Shift Location", doc.site).check_permission("read")
 
     overlap = frappe.db.get_value(DOCTYPE, {
-        "asset": doc.asset,
+        link_field: resource,
         "name": ["!=", doc.name or ""],
         "status": "Active",
         "start_date": ["<=", doc.end_date],
         "end_date": [">=", doc.start_date],
     }, "name", for_update=True)
     if overlap:
-        frappe.throw(_("This asset already has an allocation or availability block during those dates."))
+        frappe.throw(_("This resource already has an allocation or availability block during those dates."))
 
 
 @frappe.whitelist(methods=["GET"])
 def get_year(company, start_date, end_date):
-    if not can_subscribe() or not frappe.has_permission(DOCTYPE, "read") or not frappe.has_permission("Asset", "read"):
+    if not can_subscribe() or not frappe.has_permission(DOCTYPE, "read"):
         frappe.throw(_("You do not have permission to view asset allocations."), frappe.PermissionError)
     frappe.get_doc("Company", company).check_permission("read")
     start, end = getdate(start_date), getdate(end_date)
@@ -68,24 +78,28 @@ def get_year(company, start_date, end_date):
 
     assets = frappe.get_list("Asset", filters={"company": company, "docstatus": 1},
                             fields=["name", "asset_name", "asset_category", "status"],
-                            order_by="asset_name asc, name asc", limit_page_length=0)
-    allocations = frappe.get_list(DOCTYPE, filters={
-        "company": company,
-        "asset": ["in", [asset.name for asset in assets]],
-        "status": "Active",
-        "start_date": ["<=", end],
-        "end_date": [">=", start],
-    }, fields=["name", "asset", "allocation_type", "project", "task", "site",
-               "start_date", "end_date", "notes", "modified"], limit_page_length=0) if assets else []
-    # Keep historical bars for units with allocations in the displayed year.
+                            order_by="asset_name asc, name asc", limit_page_length=0) if frappe.has_permission("Asset", "read") else []
+    vehicles = frappe.get_list("Vehicle", filters={"company": company},
+                               fields=["name", "license_plate", "make", "model"],
+                               order_by="license_plate asc", limit_page_length=0) if frappe.has_permission("Vehicle", "read") else []
+    filters = {"company": company, "status": "Active", "start_date": ["<=", end], "end_date": [">=", start]}
+    fields = ["name", "asset", "vehicle", "allocation_type", "project", "task", "site",
+              "start_date", "end_date", "notes", "modified"]
+    allocations = []
+    for link_field, resources in (("asset", assets), ("vehicle", vehicles)):
+        if resources:
+            allocations.extend(frappe.get_list(
+                DOCTYPE, filters={**filters, link_field: ["in", [row.name for row in resources]]},
+                fields=fields, limit_page_length=0,
+            ))
     allocated = {row.asset for row in allocations}
     return {
         "assets": [asset for asset in assets if asset.name in allocated or asset.status not in ("Sold", "Scrapped")],
+        "vehicles": vehicles,
         "allocations": allocations,
         "can_create": frappe.has_permission(DOCTYPE, "create"),
         "can_write": frappe.has_permission(DOCTYPE, "write"),
     }
-
 
 @frappe.whitelist(methods=["POST"])
 def save_allocation(values, name=None, expected_modified=None, cancel=False):
@@ -99,7 +113,8 @@ def save_allocation(values, name=None, expected_modified=None, cancel=False):
         doc.check_permission("write")
         # Use the same lock order as the controller to prevent conflicting
         # updates and avoid deadlocks with concurrent inserts for this asset.
-        frappe.db.get_value("Asset", doc.asset, "name", for_update=True)
+        doctype, _, resource = allocation_resource(doc)
+        frappe.db.get_value(doctype, resource, "name", for_update=True)
         latest = frappe.db.get_value(DOCTYPE, name, ["modified", "status"], as_dict=True, for_update=True)
         if not latest or latest.status != "Active" or str(latest.modified) != expected_modified:
             frappe.throw(_("This allocation has changed. Refresh the Planner and try again."))
@@ -111,6 +126,7 @@ def save_allocation(values, name=None, expected_modified=None, cancel=False):
     else:
         doc = frappe.new_doc(DOCTYPE)
         doc.asset = values.get("asset")
+        doc.vehicle = values.get("vehicle")
         doc.update({field: values[field] for field in EDITABLE_FIELDS if field in values})
         doc.insert()
     return doc.name

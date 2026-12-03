@@ -7,6 +7,7 @@
  "track_changes": 1,
  "field_order": [
   "asset",
+  "vehicle",
   "company",
   "allocation_type",
   "project",
@@ -23,7 +24,14 @@
    "label": "Asset",
    "fieldtype": "Link",
    "options": "Asset",
-   "reqd": 1,
+   "set_only_once": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "vehicle",
+   "label": "Vehicle",
+   "fieldtype": "Link",
+   "options": "Vehicle",
    "set_only_once": 1,
    "in_list_view": 1
   },

@@ -55,3 +55,14 @@ class TestPlannerAssets(TestCase):
         self.project.company = "Different company"
         with self.assertRaises(frappe.ValidationError):
             planner_assets.validate_allocation(self.doc)
+
+    def test_vehicle_conflict_checks_vehicle_link_even_when_name_is_shared_with_asset(self):
+        self.doc.vehicle = self.doc.asset
+        self.doc.asset = None
+        self.lookup.side_effect = [self.state, "VEHICLE-ALLOCATION"]
+        with self.assertRaises(frappe.ValidationError):
+            planner_assets.validate_allocation(self.doc)
+        asset_lookup, conflict_lookup = self.lookup.call_args_list
+        self.assertEqual(asset_lookup.args[:2], ("Vehicle", "UTE-1"))
+        self.assertEqual(conflict_lookup.args[1]["vehicle"], "UTE-1")
+        self.assertNotIn("asset", conflict_lookup.args[1])
