@@ -336,7 +336,9 @@
         <div v-if="resourceMode === 'assets'" class="year-table-stage">
           <div v-if="showTodayOverlay" class="year-today-overlay" :style="todayOverlayStyle" aria-hidden="true" />
           <AnnualAssetTable ref="assetTable" :company="employeeFilters.company || ''" :days="daysOfYear"
-            :label-width="LEFT_COLUMN_WIDTH" :day-width="DAY_COLUMN_WIDTH">
+            :label-width="LEFT_COLUMN_WIDTH" :day-width="DAY_COLUMN_WIDTH"
+            @show-hover="setHoverCard" @move-hover="moveHoverCard"
+            @leave-hover="scheduleClearHoverCard()" @clear-hover="clearHoverCard">
             <template #months>
               <th
                 v-for="month in monthGroups"
@@ -938,7 +940,10 @@ function setHorizontalScroll(left: number) {
 
 // Projects can mount after the employee table's first scroll-to-today, or after
 // a live refresh. Align newly mounted panels without resetting the visible date.
-watch([projectScroller, employeeScroller, () => props.resourceMode], () => setHorizontalScroll(horizontalScrollLeft), { flush: 'post' })
+watch([projectScroller, employeeScroller, () => props.resourceMode], () => {
+  clearHoverCard()
+  setHorizontalScroll(horizontalScrollLeft)
+}, { flush: 'post' })
 
 function syncHorizontalScroll(source: 'project' | 'employee') {
   const sourceScroller = source === 'project' ? projectScroller.value : employeeScroller.value
@@ -1022,6 +1027,7 @@ function onProjectScroll() {
 }
 
 function onEmployeeScroll() {
+  if (props.resourceMode === 'assets') clearHoverCard()
   syncHorizontalScroll('employee')
 }
 
