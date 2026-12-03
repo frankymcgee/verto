@@ -1,0 +1,117 @@
+{
+ "doctype": "DocType",
+ "name": "Verto Asset Allocation",
+ "module": "Verto",
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "track_changes": 1,
+ "field_order": [
+  "asset",
+  "company",
+  "allocation_type",
+  "project",
+  "task",
+  "site",
+  "start_date",
+  "end_date",
+  "notes",
+  "status"
+ ],
+ "fields": [
+  {
+   "fieldname": "asset",
+   "label": "Asset",
+   "fieldtype": "Link",
+   "options": "Asset",
+   "reqd": 1,
+   "set_only_once": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "company",
+   "label": "Company",
+   "fieldtype": "Link",
+   "options": "Company",
+   "read_only": 1
+  },
+  {
+   "fieldname": "allocation_type",
+   "label": "Type",
+   "fieldtype": "Select",
+   "options": "Booking\nMaintenance\nUnavailable",
+   "default": "Booking",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "project",
+   "label": "Project",
+   "fieldtype": "Link",
+   "options": "Project",
+   "mandatory_depends_on": "eval:doc.allocation_type == 'Booking'"
+  },
+  {
+   "fieldname": "task",
+   "label": "Task",
+   "fieldtype": "Link",
+   "options": "Task",
+   "depends_on": "eval:doc.allocation_type == 'Booking' && doc.project"
+  },
+  {
+   "fieldname": "site",
+   "label": "Site",
+   "fieldtype": "Link",
+   "options": "Shift Location"
+  },
+  {
+   "fieldname": "start_date",
+   "label": "Start Date",
+   "fieldtype": "Date",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "end_date",
+   "label": "End Date",
+   "fieldtype": "Date",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "notes",
+   "label": "Notes",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "Active\nCancelled",
+   "default": "Active",
+   "reqd": 1,
+   "read_only": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "Verto Planner Manager",
+   "read": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "Verto Planner User",
+   "read": 1,
+   "create": 0,
+   "write": 0
+  }
+ ],
+ "sort_field": "start_date",
+ "sort_order": "DESC"
+}

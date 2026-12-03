@@ -333,7 +333,9 @@
         :style="{ maxHeight: employeeTableMaxHeight + 'px' }"
         @scroll.passive="onEmployeeScroll"
       >
-        <div class="year-table-stage">
+        <AnnualAssetTable v-if="resourceMode === 'assets'" ref="assetTable"
+          :company="employeeFilters.company || ''" :days="daysOfYear" :months="monthGroups" />
+        <div v-else class="year-table-stage">
           <div
             v-if="showTodayOverlay"
             class="year-today-overlay"
@@ -561,6 +563,7 @@
 
 <script setup lang="ts">
 import EmployeeProfileDialog from "./EmployeeProfileDialog.vue";
+import AnnualAssetTable from "./AnnualAssetTable.vue";
 import { htmlToPlainText } from '../utils/plainText'
 import { coalesceResource } from "../utils/coalesceResource";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -773,10 +776,12 @@ type YearEventsResponse = {
 }
 
 const employeeScroller = ref<HTMLDivElement | null>(null)
+const assetTable = ref<InstanceType<typeof AnnualAssetTable>>()
 const projectScroller = ref<HTMLDivElement | null>(null)
 
 const props = defineProps<{
   firstOfMonth: Dayjs
+  resourceMode?: "personnel" | "assets"
   employees: Employee[]
   employeeFilters: { [K in keyof EmployeeFilters]?: string }
   shiftFilters: { [K in keyof ShiftFilters]?: string }
@@ -900,7 +905,7 @@ function setHorizontalScroll(left: number) {
 
 // Projects can mount after the employee table's first scroll-to-today, or after
 // a live refresh. Align newly mounted panels without resetting the visible date.
-watch([projectScroller, employeeScroller], () => setHorizontalScroll(horizontalScrollLeft), { flush: 'post' })
+watch([projectScroller, employeeScroller, () => props.resourceMode], () => setHorizontalScroll(horizontalScrollLeft), { flush: 'post' })
 
 function syncHorizontalScroll(source: 'project' | 'employee') {
   const sourceScroller = source === 'project' ? projectScroller.value : employeeScroller.value
@@ -1679,7 +1684,7 @@ const projectTableRenderedHeight = computed(() => {
 })
 
 const employeeTableMaxHeight = computed(() => {
-  if (employeeCollapsed.value) return EMPLOYEE_COLLAPSED_HEIGHT
+  if (employeeCollapsed.value && props.resourceMode !== "assets") return EMPLOYEE_COLLAPSED_HEIGHT
 
   if (!showProjectsPanel.value) return annualContentHeight.value
 
@@ -3341,6 +3346,7 @@ const liveBusy = computed(() => Boolean(draggedShift.value || projectSpanDrag.va
   || leaveApplicationDialog.value?.busy))
 async function refreshLiveProjectDetails() {
   if (showProjectSpanDialog.value) await projectSpanDialog.value?.refreshLive()
+  if (props.resourceMode === "assets") await assetTable.value?.refresh()
 }
 defineExpose({ events, scrollToToday, liveBusy, refreshLiveProjectDetails })
 const profileEmployee = ref<{ name: string; label: string } | null>(null);

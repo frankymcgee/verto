@@ -23,6 +23,7 @@ bench --site test_site run-tests \
 bench --site test_site run-tests \
   --app verto \
   --module verto.api.test_planner_employee_colours \
+  --module verto.api.test_planner_assets \
   --skip-before-tests
 bench --site test_site run-tests \
   --app verto \

@@ -42,6 +42,10 @@ compatibility target.
 
 ### Planner and project controls
 
+- Switch the Annual Planner lower grid between Personnel and Assets while
+  keeping the Projects timeline aligned. Book ERPNext assets or block dates
+  for maintenance and unavailability. See [Annual asset scheduling](docs/planner-assets.md).
+
 - Use **Active in Planner** on a Shift Type to control availability in the
   Shift Assignment dropdown. Existing assignments still display their saved
   shift type.

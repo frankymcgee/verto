@@ -40,6 +40,12 @@
           Today
         </button>
 
+        <TabButtons v-if="viewMode === 'year'" class="ml-3"
+          :model-value="annualResource"
+          :options="[{ label: 'Personnel', value: 'personnel' }, { label: 'Assets', value: 'assets' }]"
+          @update:model-value="(value) => annualResource = value as 'personnel' | 'assets'"
+        />
+
         <div class="ml-auto space-x-2.5">
           <Dropdown
             :options="VIEW_OPTIONS"
@@ -135,6 +141,7 @@
         <YearViewTable
           v-else-if="isCompanySelected && viewMode === 'year'"
           ref="yearViewTable"
+          :resource-mode="annualResource"
           :firstOfMonth="firstOfMonth"
           :employees="availableEmployees"
           :employeeFilters="employeeFilters"
@@ -246,6 +253,7 @@ const showShiftAssignmentDialog = ref(false);
 const showEventDialog = ref(false);
 const firstOfMonth = ref(dayjs().date(1).startOf("D"));
 const viewMode = ref<ViewMode>("month");
+const annualResource = ref<"personnel" | "assets">("personnel");
 const plannerDefaultViewApplied = ref(false);
 const plannerViewReady = ref(false);
 const employeeFilters = reactive<EmployeeFilters>({ status: "Active" });
