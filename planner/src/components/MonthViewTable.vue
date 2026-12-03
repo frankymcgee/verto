@@ -294,6 +294,7 @@ import { dayjs, raiseToast } from "../utils";
 import { useEmployeeAppearance } from "../utils/employeeAppearance";
 import { EmployeeFilters, ShiftFilters } from "../views/MonthView.vue";
 import ShiftAssignmentDialog from "./ShiftAssignmentDialog.vue";
+import { warmRosterReadiness, type RosterShift } from "../utils/rosterReadiness";
 import LeaveApplicationDialog from "./LeaveApplicationDialog.vue";
 import PlannerTableSurface from "./PlannerTableSurface.vue";
 
@@ -459,6 +460,7 @@ const hasSameShift = (employee: string, day: string) =>
 
 // RESOURCES
 
+let warmedReadiness = false
 const events = coalesceResource(createResource({
   url: "verto.api.planner.get_events",
   auto: false,
@@ -478,6 +480,12 @@ const events = coalesceResource(createResource({
     raiseToast("error", error.messages[0]);
   },
   transform: (data: Events) => {
+    if (!warmedReadiness) {
+      warmedReadiness = true;
+      warmRosterReadiness(Object.entries(data || {}).flatMap(([employee, rows]) =>
+        Object.values(rows).filter((row) => 'start_date' in row).map((row) => [employee, row as RosterShift]),
+      ));
+    }
     const mappedEvents: MappedEvents = {};
     for (const employee in data) {
       mapEventsToDates(data, mappedEvents, employee);

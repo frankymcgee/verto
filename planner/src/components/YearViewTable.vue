@@ -573,6 +573,7 @@ import { dayjs, raiseToast } from '../utils'
 import { useEmployeeAppearance } from '../utils/employeeAppearance'
 import type { EmployeeFilters, ShiftFilters } from '../views/MonthView.vue'
 import ShiftAssignmentDialog from './ShiftAssignmentDialog.vue'
+import { warmRosterReadiness, type RosterShift } from "../utils/rosterReadiness";
 import ProjectSpanDialog from './ProjectSpanDialog.vue'
 import LeaveApplicationDialog from './LeaveApplicationDialog.vue'
 import YearHoverCard, { type HoverCard, type HoverCardRow } from './YearHoverCard.vue'
@@ -3218,6 +3219,7 @@ watch(
   { deep: true },
 )
 
+let warmedReadiness = false
 const events = coalesceResource(createResource({
   url: 'verto.api.planner.get_year_events',
   auto: false,
@@ -3231,6 +3233,33 @@ const events = coalesceResource(createResource({
   },
   transform(data: YearEventsResponse) {
     const hasIndexedEvents = Number(data?.contract_version || 1) >= 2 && data?.employee_event_days !== undefined
+
+    if (!warmedReadiness) {
+      warmedReadiness = true
+      function* rosterShifts(): Generator<[string, RosterShift]> {
+        if (hasIndexedEvents) {
+          const seen = new Set<string>()
+          for (const [employee, days] of Object.entries(data.employee_event_days || {})) {
+            for (const day of Object.values(days)) {
+              for (const id of day.shifts || []) {
+                const shift = data.shift_assignments?.[id]
+                const key = JSON.stringify([employee, id])
+                if (!shift || seen.has(key)) continue
+                seen.add(key)
+                yield [employee, shift]
+              }
+            }
+          }
+        } else {
+          for (const [employee, rows] of Object.entries(data.events || {})) {
+            for (const row of Object.values(rows)) {
+              if ('start_date' in row) yield [employee, row]
+            }
+          }
+        }
+      }
+      warmRosterReadiness(rosterShifts())
+    }
 
     return {
       mappedEvents: hasIndexedEvents ? mapIndexedEventsToYear(data) : mapEventsToYear(data?.events || {}),

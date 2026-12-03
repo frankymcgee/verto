@@ -114,16 +114,15 @@
               :class="statusColor(selectedReadiness?.status)">
               {{ selectedReadiness?.status || 'Not assessed' }}
             </span>
-            <Button v-if="readinessScope" size="sm" :loading="checkingCandidates"
-              @click="checkCandidates">Check employee options</Button>
+            <Button v-if="readinessError" size="sm" @click="retryReadiness++">Retry</Button>
             <label v-if="checkedCandidates" class="flex items-center gap-2">
               <Checkbox v-model="readyOnly" />
               Ready only
             </label>
           </div>
           <p v-if="!readinessScope" class="text-ink-gray-6">Select a project and enter a start and end date to check readiness.</p>
-          <p v-else-if="checkingSelected || checkingCandidates" role="status">Checking readiness…</p>
-          <p v-if="readinessError" role="status">Some readiness checks could not be completed. Check your access or try again.</p>
+          <p v-else-if="checkingCandidates" role="status">Checking readiness…</p>
+          <p v-if="readinessError" role="status">Some readiness checks could not be completed. Check your access or retry.</p>
           <p v-if="selectedReadiness?.inactive" class="text-ink-gray-6">Employee inactive</p>
           <ul v-if="selectedReadiness?.requirements.length" class="max-h-48 divide-y overflow-y-auto">
             <li v-for="item in selectedReadiness.requirements" :key="item.name" class="py-1.5">
@@ -426,6 +425,7 @@
 import { Checkbox } from "frappe-ui";
 import Dialog from "./PlannerDialog.vue";
 import { statusColor } from "../utils/credentialStatus";
+import { checkRosterReadiness, type Readiness } from "../utils/rosterReadiness";
 import { Dropdown } from "frappe-ui";
 import { Combobox, Select } from "frappe-ui";
 import { reactive, ref, computed, watch } from "vue";
@@ -469,7 +469,7 @@ interface Props {
   shiftAssignmentName?: string;
   assignmentDefaults?: ProjectShiftAssignmentDefaults | null;
   selectedCell?: { employee: string; date: string };
-  employees?: { name: string; employee_name: string }[];
+  employees?: { name: string; employee_name: string }[] | null;
 }
 
 const props = withDefaults(defineProps<Props>(), { employees: () => [] });
@@ -662,7 +662,7 @@ const showShiftScheduleSettings = computed(() => {
 });
 
 const employees = computed(() => {
-  const options = props.employees.map((e) => ({
+  const options = (props.employees ?? []).map((e) => ({
     label: `${e.name}: ${e.employee_name}`,
     value: e.name,
     employee_name: e.employee_name,
@@ -687,18 +687,12 @@ const changedValues = computed(() => Object.fromEntries(
     .map((field) => [field, getId(form[field])]),
 ));
 
-type Readiness = {
-  status: string;
-  inactive: boolean;
-  requirements: { name: string; credential: string; kind: string; site?: string; status: string; expiry_date?: string }[];
-};
 const readinessByEmployee = ref<Record<string, Readiness>>({});
-const checkingSelected = ref(false);
 const checkingCandidates = ref(false);
 const checkedCandidates = ref(false);
 const readyOnly = ref(false);
 const readinessError = ref(false);
-let scopeRevision = 0;
+const retryReadiness = ref(0);
 
 const readinessScope = computed(() => {
   const project = getId(form.custom_project);
@@ -718,53 +712,27 @@ const employeeOptions = computed(() => [
   }),
 ]);
 
-async function fetchReadiness(ids: string[], revision: number) {
-  const request = createResource({ url: "verto.api.mobilisation.get_assignment_readiness" });
-  const result = await request.submit({ ...readinessScope.value, employees: ids });
-  if (revision === scopeRevision) Object.assign(readinessByEmployee.value, result);
-}
-
-async function checkCandidates() {
-  if (!readinessScope.value || checkingCandidates.value) return;
-  const revision = scopeRevision;
-  checkingCandidates.value = true;
-  readinessError.value = false;
-  const ids = employees.value.map(({ value }) => value);
-  try {
-    for (let index = 0; index < ids.length && revision === scopeRevision; index += 50) {
-      await fetchReadiness(ids.slice(index, index + 50), revision);
-    }
-    if (revision === scopeRevision) checkedCandidates.value = true;
-  } catch {
-    if (revision === scopeRevision) readinessError.value = true;
-  } finally {
-    if (revision === scopeRevision) checkingCandidates.value = false;
-  }
-}
-
-watch(readinessScope, () => {
-  scopeRevision++;
-  readinessByEmployee.value = {};
-  checkingCandidates.value = false;
-  checkedCandidates.value = false;
-  checkingSelected.value = false;
-  readinessError.value = false;
-  readyOnly.value = false;
-});
-
-watch([readinessScope, selectedEmployee], async ([scope, employee], _, onCleanup) => {
-  checkingSelected.value = false;
-  if (!scope || !employee || readinessByEmployee.value[employee]) return;
-  const revision = scopeRevision;
+watch([readinessScope, employees, retryReadiness], async ([scope, options], _, onCleanup) => {
   let current = true;
   onCleanup(() => { current = false; });
-  checkingSelected.value = true;
+  readinessByEmployee.value = {};
+  checkingCandidates.value = Boolean(scope);
+  checkedCandidates.value = false;
+  readinessError.value = false;
+  readyOnly.value = false;
+  if (!scope) return;
   try {
-    await fetchReadiness([employee], revision);
+    await checkRosterReadiness(
+      scope,
+      options.map(({ value }) => value),
+      (result) => Object.assign(readinessByEmployee.value, result),
+      () => current,
+    );
+    if (current) checkedCandidates.value = true;
   } catch {
     if (current) readinessError.value = true;
   } finally {
-    if (current) checkingSelected.value = false;
+    if (current) checkingCandidates.value = false;
   }
 });
 
