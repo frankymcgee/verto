@@ -1,5 +1,9 @@
 <template>
-  <table class="asset-table">
+  <table class="asset-table" :style="{
+    width: `${labelWidth + days.length * dayWidth}px`,
+    '--asset-label-width': `${labelWidth}px`,
+    '--asset-day-width': `${dayWidth}px`,
+  }">
     <colgroup>
       <col class="asset-label-col" />
       <col v-for="day in days" :key="day.date" class="asset-day-col" />
@@ -112,6 +116,8 @@ type Dataset = { assets: Asset[]; allocations: Allocation[]; can_create: boolean
 type Cell = { day: Day; span: number; allocation?: Allocation }
 const props = defineProps<{
   company: string
+  labelWidth: number
+  dayWidth: number
   days: Day[]
   months: { key: string; days: number; label: string }[]
 }>()
@@ -247,11 +253,11 @@ defineExpose({ refresh })
 </script>
 
 <style scoped>
-.asset-table { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: max-content; }
-.asset-label-col { width: 300px; }
-.asset-day-col { width: 28px; }
+.asset-table { border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.asset-label-col { width: var(--asset-label-width); }
+.asset-day-col { width: var(--asset-day-width); }
 .asset-table th, .asset-table td { border-bottom: 1px solid var(--planner-line, #e5e7eb); border-right: 1px solid var(--planner-line, #e5e7eb); }
-.asset-label { position: sticky; left: 0; z-index: 3; background: var(--planner-base, white); width: 300px; max-width: 300px; text-align: left; }
+.asset-label { position: sticky; left: 0; z-index: 3; background: var(--planner-base, white); width: var(--asset-label-width); max-width: var(--asset-label-width); text-align: left; }
 .asset-heading { top: 0; z-index: 5; height: 128px; padding: 8px; }
 .asset-name { height: 34px; padding: 4px 8px; }
 .asset-month, .asset-date { position: sticky; z-index: 4; background: var(--planner-subtle, #f9fafb); height: 64px; }
@@ -259,7 +265,7 @@ defineExpose({ refresh })
 .asset-date { top: 64px; font-size: 11px; }
 .asset-weekend { background: var(--planner-subtle, #f9fafb); }
 .asset-today { box-shadow: inset 2px 0 var(--planner-today-line, #dc6262); }
-.asset-bar, .asset-empty { display: block; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.asset-bar, .asset-empty { display: block; width: 100%; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .asset-bar { padding: 4px; border-radius: 3px; text-align: left; font-size: 11px; }
 .asset-empty { min-height: 30px; color: transparent; }
 .asset-empty:hover, .asset-empty:focus-visible { color: var(--planner-text, #374151); background: var(--planner-subtle, #f3f4f6); }
