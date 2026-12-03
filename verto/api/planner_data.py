@@ -6,6 +6,7 @@ import frappe
 from verto.api import planner
 from verto.api.planner_employee_colours import COLOUR_FIELD
 from verto.api.planner_realtime import can_subscribe
+from verto.api.planner_shift_types import ACTIVE_FIELD
 
 MAX_BATCH_SIZE = 20
 LIST_DOCTYPES = {"Employee", "Project"}
@@ -54,6 +55,8 @@ def _reference_options(doctype, fields, limit):
     if doctype == "Employment Type" and not frappe.get_meta(doctype).has_field(COLOUR_FIELD):
         # A site that has not migrated yet can still use the blue fallback.
         fields = ["name"]
+    if doctype == "Shift Type" and frappe.get_meta(doctype).has_field(ACTIVE_FIELD):
+        fields = [*fields, ACTIVE_FIELD]
     return _list(doctype=doctype, fields=fields, order_by="name asc", limit_page_length=limit)
 
 

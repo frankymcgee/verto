@@ -11,14 +11,16 @@ import ProjectSpanDialog from '../src/components/ProjectSpanDialog.vue'
 import ShiftAssignmentDialog from '../src/components/ShiftAssignmentDialog.vue'
 import LeaveApplicationDialog from '../src/components/LeaveApplicationDialog.vue'
 import { dayjs } from '../src/utils'
+import { usePlannerBootstrap } from '../src/utils/bootstrap'
 
-let wrapper, project, events, gridUpdates, profileCalls
+let wrapper, project, events, gridUpdates, profileCalls, shiftTypes
 const employees = [{ name: 'EMP-DIALOG', employee_name: 'Alex' }]
 const settle = async () => { await flushPromises(); await nextTick() }
 
 beforeEach(() => {
   gridUpdates = vi.fn()
   profileCalls = vi.fn()
+  shiftTypes = [{ name: 'DS' }]
   project = { project: 'PROJ-DIALOG', project_name: 'Test project', customer: 'MSS',
     custom_project_location: 'Mine', start_date: '2026-01-01', end_date: '2026-12-31', assignments: {} }
   events = { 'EMP-DIALOG': [
@@ -40,10 +42,10 @@ beforeEach(() => {
     if (url.endsWith('get_project_planner_details')) return structuredClone({ ...project, execution_tasks: [] })
     if (url.endsWith('planner_leave.get_details')) return { name: 'LEAVE-DIALOG', fields: [], values: {}, docstatus: 1, status: 'Approved' }
     if (url.endsWith('get_values')) return { name: params.name, employee_name: 'Alex', company: 'MSS', department: 'Operations' }
-    if (url === 'frappe.client.get') return { name: 'SHIFT-DIALOG', employee: 'EMP-DIALOG', employee_name: 'Alex',
+    if (url === 'frappe.client.get') return { name: params.name, employee: 'EMP-DIALOG', employee_name: 'Alex',
       start_date: '2026-01-01', end_date: '2026-01-01', shift_type: 'DS', status: 'Active' }
     if (url === 'frappe.client.get_list') return []
-    if (url.endsWith('get_bootstrap')) return { references: { shift_type: [{ name: 'DS' }], shift_location: [], designation: [] }, projects: [] }
+    if (url.endsWith('get_bootstrap')) return { references: { shift_type: shiftTypes, shift_location: [], designation: [] }, projects: [] }
     throw new Error(`Unexpected request: ${url}`)
   })
 })
@@ -133,6 +135,27 @@ describe('Planner dialog rendering', () => {
     expect(dialog.props('modelValue')).toBe(false)
     expect(gridUpdates).not.toHaveBeenCalled()
     expect(scrollers.map(scroller => scroller.scrollLeft)).toEqual([840, 840])
+  })
+
+  it('only offers active shift types while retaining the inactive type on an existing assignment', async () => {
+    shiftTypes = [
+      { name: 'DS', custom_planner_active: 0 },
+      { name: 'NS', custom_planner_active: 1 },
+      { name: 'OLD', custom_planner_active: 0 },
+    ]
+    await usePlannerBootstrap().fetch()
+    events['EMP-DIALOG'][0].name = 'SHIFT-INACTIVE-TYPE'
+    await open()
+    await wrapper.find('.year-employee-row .year-cell:nth-child(2)').trigger('click')
+    await settle()
+    const shiftType = wrapper.findComponent(ShiftAssignmentDialog).findAllComponents({ name: 'Select' })
+      .find(select => select.props('label') === 'Shift Type')
+    expect(shiftType.props('modelValue')).toBe('DS')
+    expect(shiftType.props('options')).toEqual([
+      { label: 'Select Shift Type', value: '', disabled: false },
+      { label: 'DS (inactive)', value: 'DS', disabled: true },
+      { label: 'NS', value: 'NS', disabled: false },
+    ])
   })
 
   it('still renders employee and roster data changes while a dialog is open', async () => {
