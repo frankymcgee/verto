@@ -66,3 +66,16 @@ class TestPlannerAssets(TestCase):
         self.assertEqual(asset_lookup.args[:2], ("Vehicle", "UTE-1"))
         self.assertEqual(conflict_lookup.args[1]["vehicle"], "UTE-1")
         self.assertNotIn("asset", conflict_lookup.args[1])
+
+    def test_blank_vehicle_company_is_inferred_only_on_single_company_sites(self):
+        self.doc.vehicle = "1ABC123"
+        self.doc.asset = None
+        self.state.company = None
+        self.lookup.side_effect = [self.state, "Example", None]
+        with patch.object(frappe.db, "count", return_value=1):
+            planner_assets.validate_allocation(self.doc)
+        self.assertEqual(self.doc.company, "Example")
+
+        self.lookup.side_effect = [self.state]
+        with patch.object(frappe.db, "count", return_value=2), self.assertRaises(frappe.ValidationError):
+            planner_assets.validate_allocation(self.doc)

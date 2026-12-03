@@ -31,6 +31,10 @@
       </tr>
     </thead>
     <tbody>
+      <tr v-if="vehicleNotice && !loading && !loadError">
+        <td class="asset-label asset-notice" role="status">{{ vehicleNotice }}</td>
+        <td :colspan="days.length"></td>
+      </tr>
       <tr v-if="loading || loadError || !rows.length">
         <td class="asset-label px-2 py-2" role="status">
           <span v-if="loading">Loading assets…</span>
@@ -112,7 +116,7 @@ type AllocationValues = {
   start_date: string; end_date: string; notes: string
 }
 type Allocation = AllocationValues & { name: string; modified: string }
-type Dataset = { assets: Asset[]; vehicles?: Vehicle[]; allocations: Allocation[]; can_create: boolean; can_write: boolean }
+type Dataset = { assets: Asset[]; vehicles?: Vehicle[]; vehicle_access?: boolean; allocations: Allocation[]; can_create: boolean; can_write: boolean }
 type Cell = { day: Day; span: number; allocation?: Allocation }
 const props = defineProps<{
   company: string
@@ -121,6 +125,12 @@ const props = defineProps<{
   days: Day[]
 }>()
 const data = ref<Dataset>()
+const vehicleNotice = computed(() => {
+  if (!data.value || data.value.vehicles?.length) return ''
+  if (data.value.vehicle_access === false) return 'Vehicle access is required to show the Vehicle register.'
+  if (data.value.vehicle_access === true) return 'No readable vehicles for this company. Check the Company on each Vehicle.'
+  return ''
+})
 const search = ref('')
 const rowLimit = ref(40)
 const loading = ref(false)
@@ -274,8 +284,9 @@ defineExpose({ refresh })
 .asset-label-col { width: var(--asset-label-width); }
 .asset-day-col { width: var(--asset-day-width); }
 .asset-table th, .asset-table td { border-bottom: 1px solid var(--planner-line, #e5e7eb); border-right: 1px solid var(--planner-line, #e5e7eb); }
-.asset-label { position: sticky; left: 0; z-index: 3; background: var(--planner-base, white); width: var(--asset-label-width); max-width: var(--asset-label-width); text-align: left; }
-.asset-heading { top: 0; z-index: 5; height: 128px; padding: 8px; }
+.asset-label { position: sticky; left: 0; z-index: 10; background: var(--planner-base, white); width: var(--asset-label-width); max-width: var(--asset-label-width); text-align: left; }
+.asset-heading { top: 0; z-index: 20; height: 128px; padding: 8px; }
+.asset-notice { padding: 4px 8px; font-size: 11px; line-height: 1.2; color: var(--planner-muted, #6b7280); }
 .asset-name { height: 26px; padding: 0 8px; line-height: 1.05; }
 .asset-weekend { background: var(--planner-subtle, #f9fafb); }
 .asset-month-start { border-left: 2px solid #9ca3af; }
