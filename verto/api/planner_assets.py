@@ -113,7 +113,7 @@ def save_allocation(values, name=None, expected_modified=None, cancel=False):
         doc.check_permission("write")
         # Use the same lock order as the controller to prevent conflicting
         # updates and avoid deadlocks with concurrent inserts for this asset.
-        doctype, _, resource = allocation_resource(doc)
+        doctype, _link_field, resource = allocation_resource(doc)
         frappe.db.get_value(doctype, resource, "name", for_update=True)
         latest = frappe.db.get_value(DOCTYPE, name, ["modified", "status"], as_dict=True, for_update=True)
         if not latest or latest.status != "Active" or str(latest.modified) != expected_modified:
