@@ -5,8 +5,9 @@
    category to narrow the grid. ERPNext Vehicle records for the selected company
    appear alongside Assets, with the registration, make and model. You need
    read permission for each register you want to see.
-2. Select an empty day or **Book asset**. A booking requires a project from
-   the asset's company. You can also link a project task and a Shift Location.
+2. Select an empty day or **Book asset**. The project is optional and is listed by name. If you select one, it must
+   belong to the resource's company, and you can also select a task from it.
+   You can add a Shift Location with or without a project.
 3. Choose **Maintenance** or **Unavailable** to reserve dates for work or
    downtime. These blocks are entered in Planner as asset allocations.
 4. Select an allocation span to review it. Users with write access can edit

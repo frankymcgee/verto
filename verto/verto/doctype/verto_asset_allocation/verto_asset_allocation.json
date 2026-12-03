@@ -55,8 +55,7 @@
    "fieldname": "project",
    "label": "Project",
    "fieldtype": "Link",
-   "options": "Project",
-   "mandatory_depends_on": "eval:doc.allocation_type == 'Booking'"
+   "options": "Project"
   },
   {
    "fieldname": "task",

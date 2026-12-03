@@ -51,17 +51,18 @@ def validate_allocation(doc):
     if doc.allocation_type == "Booking":
         if doctype == "Asset" and (resource_state.docstatus != 1 or resource_state.status in UNAVAILABLE_STATUSES):
             frappe.throw(_("This asset is not available to book."))
-        if not doc.project:
-            frappe.throw(_("Select a project for this booking."))
-        project = frappe.get_doc("Project", doc.project)
-        project.check_permission("read")
-        if project.company != doc.company:
-            frappe.throw(_("The project and asset must belong to the same company."))
-        if doc.task:
-            task = frappe.get_doc("Task", doc.task)
-            task.check_permission("read")
-            if task.project != doc.project:
-                frappe.throw(_("Select a task belonging to the selected project."))
+        if doc.project:
+            project = frappe.get_doc("Project", doc.project)
+            project.check_permission("read")
+            if project.company != doc.company:
+                frappe.throw(_("The project and asset must belong to the same company."))
+            if doc.task:
+                task = frappe.get_doc("Task", doc.task)
+                task.check_permission("read")
+                if task.project != doc.project:
+                    frappe.throw(_("Select a task belonging to the selected project."))
+        else:
+            doc.task = None
     else:
         doc.project = None
         doc.task = None
@@ -111,6 +112,13 @@ def get_year(company, start_date, end_date):
                 DOCTYPE, filters={**filters, link_field: ["in", [row.name for row in resources]]},
                 fields=fields, limit_page_length=0,
             ))
+    project_ids = {row.project for row in allocations if row.project}
+    if project_ids and frappe.has_permission("Project", "read"):
+        projects = frappe.get_list("Project", filters={"name": ["in", sorted(project_ids)]},
+                                   fields=["name", "project_name"], limit_page_length=0)
+        project_names = {row.name: row.project_name for row in projects}
+        for row in allocations:
+            row.project_name = project_names.get(row.project)
     allocated = {row.asset for row in allocations}
     return {
         "assets": [asset for asset in assets if asset.name in allocated or asset.status not in ("Sold", "Scrapped")],

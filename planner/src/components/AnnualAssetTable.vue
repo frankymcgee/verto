@@ -77,9 +77,14 @@
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Select label="Asset or Vehicle" v-model="selectedResource" :options="assetOptions" :disabled="!!editing || !editable || saving" />
         <Select label="Type" v-model="draft.allocation_type" :options="typeOptions" :disabled="!editable || saving" />
-        <Link v-if="draft.allocation_type === 'Booking'" doctype="Project" label="Project"
-          :model-value="draft.project" :filters="{ company }" :disabled="!editable || saving"
-          @update:model-value="(project: string) => { if (draft && draft.project !== project) { draft.project = project; draft.task = '' } }" />
+        <div v-if="draft.allocation_type === 'Booking'">
+          <Link doctype="Project" label="Project (optional)" title-only
+            :selected-label="draft.project === editing?.project ? editing?.project_name : undefined"
+            :model-value="draft.project" :filters="{ company }" :disabled="!editable || saving"
+            @update:model-value="setProject" />
+          <Button v-if="draft.project && editable" type="button" size="sm" class="mt-1"
+            :disabled="saving" @click="setProject('')">Clear project</Button>
+        </div>
         <Link v-if="draft.allocation_type === 'Booking' && draft.project" v-model="draft.task" doctype="Task"
           label="Task (optional)" :filters="{ project: draft.project }" :disabled="!editable || saving" />
         <Link v-model="draft.site" doctype="Shift Location" label="Site (optional)" :disabled="!editable || saving" />
@@ -115,7 +120,7 @@ type AllocationValues = {
   asset: string; vehicle: string; allocation_type: Kind; project: string; task: string; site: string
   start_date: string; end_date: string; notes: string
 }
-type Allocation = AllocationValues & { name: string; modified: string }
+type Allocation = AllocationValues & { name: string; modified: string; project_name?: string }
 type Dataset = { assets: Asset[]; vehicles?: Vehicle[]; vehicle_access?: boolean; allocations: Allocation[]; can_create: boolean; can_write: boolean }
 type Cell = { day: Day; span: number; allocation?: Allocation }
 const props = defineProps<{
@@ -168,7 +173,7 @@ const tones: Record<Kind, string> = {
 }
 const blocked = (asset: Asset) => ['Sold', 'Scrapped', 'In Maintenance', 'Out of Order', 'Work In Progress'].includes(asset.status)
 const dayClass = (day: Day) => ({ 'asset-weekend': day.isWeekend, 'asset-month-start': day.isMonthStart })
-const allocationLabel = (a: Allocation) => a.allocation_type === 'Booking' ? a.project : a.allocation_type
+const allocationLabel = (a: Allocation) => a.allocation_type === 'Booking' ? (a.project_name || 'Booking') : a.allocation_type
 let revision = 0
 
 async function refresh() {
@@ -252,11 +257,17 @@ function close() {
   confirmCancel.value = false
 }
 
+function setProject(project: string) {
+  if (!draft.value || draft.value.project === project) return
+  draft.value.project = project
+  draft.value.task = ''
+}
+
 async function save(cancel: boolean) {
   if (!draft.value || !editable.value || saving.value) return
   const values = { ...draft.value }
-  if (!cancel && (!resourceKey(values) || !values.start_date || !values.end_date || (values.allocation_type === 'Booking' && !values.project))) {
-    saveError.value = 'Select a resource, dates and a project for bookings.'
+  if (!cancel && (!resourceKey(values) || !values.start_date || !values.end_date)) {
+    saveError.value = 'Select a resource and dates for the allocation.'
     return
   }
   saving.value = true
