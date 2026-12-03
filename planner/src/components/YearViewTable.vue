@@ -334,7 +334,8 @@
         @scroll.passive="onEmployeeScroll"
       >
         <AnnualAssetTable v-if="resourceMode === 'assets'" ref="assetTable"
-          :company="employeeFilters.company || ''" :days="daysOfYear" :months="monthGroups" />
+          :company="employeeFilters.company || ''" :days="daysOfYear" :months="monthGroups"
+          :label-width="LEFT_COLUMN_WIDTH" :day-width="DAY_COLUMN_WIDTH" />
         <div v-else class="year-table-stage">
           <div
             v-if="showTodayOverlay"
