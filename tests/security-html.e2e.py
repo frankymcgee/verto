@@ -27,6 +27,9 @@ class SecurityBrowserTests(unittest.TestCase):
             'export { parseMermaidToExcalidraw } from "@excalidraw/mermaid-to-excalidraw";',
             'export { default as mermaid } from "mermaid";',
             'export { default as katex } from "katex";',
+            'export { default as mobilePurify } from "../frontend/node_modules/dompurify";',
+            'export { default as plannerPurify } from "../planner/node_modules/dompurify";',
+            'export { default as investigationsPurify } from "../investigations/node_modules/dompurify";',
         ]))
         cls.bundle = folder / "security.js"
         subprocess.run([
@@ -58,6 +61,34 @@ class SecurityBrowserTests(unittest.TestCase):
         }""")
         self.assertEqual(result["text"], "Fish & chips today\nNext\nline\nLast")
         self.assertEqual(result["encoded"], "&lt;img src=x onerror=alert(1)&gt;")
+
+    def test_all_app_sanitizers_keep_template_markers_inert_after_reparse(self):
+        result = self.page.evaluate("""() => {
+            const payloads = [
+                '<form><div>{</form><form>{7*7}</form>}',
+                '<b><i>}<x></x>}{</i>{7*7}</b>}',
+                '<p>{{7*7}}</p>',
+            ];
+            return ['mobilePurify', 'plannerPurify', 'investigationsPurify'].map(app => {
+                const purifier = VertoSecurity[app];
+                const reparsed = payloads.map(payload => {
+                    const target = document.createElement('div');
+                    target.innerHTML = purifier.sanitize(payload, { SAFE_FOR_TEMPLATES: true });
+                    return target.textContent;
+                });
+                const normal = document.createElement('div');
+                normal.innerHTML = purifier.sanitize('<strong>Keep formatting</strong><img src=x onerror=alert(1)>');
+                return { app, reparsed, strong: normal.querySelector('strong')?.textContent,
+                    active: normal.querySelector('[onerror]') !== null };
+            });
+        }""")
+        for app in result:
+            with self.subTest(app=app["app"]):
+                for text in app["reparsed"]:
+                    self.assertNotIn("{{", text)
+                    self.assertNotIn("}}", text)
+                self.assertEqual(app["strong"], "Keep formatting")
+                self.assertFalse(app["active"])
 
     def test_planner_malformed_markup_and_active_content_remain_inert(self):
         result = self.page.evaluate("""() => {
