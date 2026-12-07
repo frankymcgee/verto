@@ -16,11 +16,15 @@ from typing import TypedDict
 import frappe
 
 
-PATCH_VERSION = "1.3.0"
+PATCH_VERSION = "2.0.0"
+RESPONSIVE_PATCH_VERSION = "1.3.0"
 DIAGONAL_PATCH_VERSION = "1.1.0"
 LEGACY_PATCH_VERSION = "1.0.0"
-SUPPORTED_INSIGHTS_RELEASE = "v3.12.2"
-SUPPORTED_INSIGHTS_COMMIT = "db795c4"
+LEGACY_INSIGHTS_RELEASE = "v3.12.2"
+LEGACY_INSIGHTS_COMMIT = "db795c4"
+SUPPORTED_INSIGHTS_RELEASE = "v3.51.0"
+SUPPORTED_INSIGHTS_COMMIT = "4684507"
+MODERN_PATCH_FILE = Path(__file__).parent / "patches" / "insights-v3.51-safety-cross.patch"
 BASE_PATCH_FILE = Path(__file__).parent / "patches" / "insights-v3-safety-cross.patch"
 DIAGONAL_PATCH_FILE = (
     Path(__file__).parent / "patches" / "insights-v3-safety-cross-diagonal.patch"
@@ -129,6 +133,31 @@ def status() -> PatchStatus:
     """Return whether the Safety Cross is installed, available, or incompatible."""
     root = _insights_root()
 
+    modern_reverse_check = _run_git_apply(root, MODERN_PATCH_FILE, check=True, reverse=True)
+    modern_installed = modern_reverse_check.returncode == 0
+    modern_apply_check = None
+    if not modern_installed:
+        modern_apply_check = _run_git_apply(root, MODERN_PATCH_FILE, check=True)
+    if modern_installed or (modern_apply_check and modern_apply_check.returncode == 0):
+        return {
+            "state": "installed" if modern_installed else "available",
+            "installed": modern_installed,
+            "patch_version": PATCH_VERSION,
+            "supported_insights_release": SUPPORTED_INSIGHTS_RELEASE,
+            "supported_insights_commit": SUPPORTED_INSIGHTS_COMMIT,
+            "insights_path": str(root),
+            "message": (
+                "The Verto Safety Cross patch is installed."
+                if modern_installed
+                else "The Verto Safety Cross patch can be applied."
+            ),
+            "next_step": (
+                "No source changes are required."
+                if modern_installed
+                else "Run verto.insights_safety_cross.installer.install, then build Insights."
+            ),
+        }
+
     responsive_reverse_check = _run_git_apply(
         root, RESPONSIVE_DIAGONAL_PATCH_FILE, check=True, reverse=True
     )
@@ -136,9 +165,9 @@ def status() -> PatchStatus:
         return {
             "state": "installed",
             "installed": True,
-            "patch_version": PATCH_VERSION,
-            "supported_insights_release": SUPPORTED_INSIGHTS_RELEASE,
-            "supported_insights_commit": SUPPORTED_INSIGHTS_COMMIT,
+            "patch_version": RESPONSIVE_PATCH_VERSION,
+            "supported_insights_release": LEGACY_INSIGHTS_RELEASE,
+            "supported_insights_commit": LEGACY_INSIGHTS_COMMIT,
             "insights_path": str(root),
             "message": "The responsive Verto Safety Cross patch is installed.",
             "next_step": "No source changes are required.",
@@ -152,8 +181,8 @@ def status() -> PatchStatus:
             "state": "responsive_upgrade_available",
             "installed": True,
             "patch_version": DIAGONAL_PATCH_VERSION,
-            "supported_insights_release": SUPPORTED_INSIGHTS_RELEASE,
-            "supported_insights_commit": SUPPORTED_INSIGHTS_COMMIT,
+            "supported_insights_release": LEGACY_INSIGHTS_RELEASE,
+            "supported_insights_commit": LEGACY_INSIGHTS_COMMIT,
             "insights_path": str(root),
             "message": (
                 "The CSS diagonal Safety Cross is installed and can be upgraded "
@@ -170,8 +199,8 @@ def status() -> PatchStatus:
             "state": "diagonal_upgrade_available",
             "installed": True,
             "patch_version": LEGACY_PATCH_VERSION,
-            "supported_insights_release": SUPPORTED_INSIGHTS_RELEASE,
-            "supported_insights_commit": SUPPORTED_INSIGHTS_COMMIT,
+            "supported_insights_release": LEGACY_INSIGHTS_RELEASE,
+            "supported_insights_commit": LEGACY_INSIGHTS_COMMIT,
             "insights_path": str(root),
             "message": (
                 "The horizontal Safety Cross is installed and can be upgraded "
@@ -187,9 +216,9 @@ def status() -> PatchStatus:
         return {
             "state": "available",
             "installed": False,
-            "patch_version": PATCH_VERSION,
-            "supported_insights_release": SUPPORTED_INSIGHTS_RELEASE,
-            "supported_insights_commit": SUPPORTED_INSIGHTS_COMMIT,
+            "patch_version": RESPONSIVE_PATCH_VERSION,
+            "supported_insights_release": LEGACY_INSIGHTS_RELEASE,
+            "supported_insights_commit": LEGACY_INSIGHTS_COMMIT,
             "insights_path": str(root),
             "message": "The Safety Cross is not installed and can be applied safely.",
             "next_step": (
@@ -198,7 +227,8 @@ def status() -> PatchStatus:
         }
 
     details = (
-        _result_details(apply_check)
+        (_result_details(modern_apply_check) if modern_apply_check else "")
+        or _result_details(apply_check)
         or _result_details(base_reverse_check)
         or _result_details(diagonal_reverse_check)
         or _result_details(responsive_reverse_check)
@@ -241,7 +271,11 @@ def install() -> PatchStatus:
         ],
         "responsive_upgrade_available": [RESPONSIVE_DIAGONAL_PATCH_FILE],
     }
-    patch_files = patches_by_state.get(current["state"])
+    patch_files = (
+        [MODERN_PATCH_FILE]
+        if current["state"] == "available" and current["patch_version"] == PATCH_VERSION
+        else patches_by_state.get(current["state"])
+    )
     if not patch_files:
         raise RuntimeError(
             f"{current['message']}\n{current.get('details', '')}".strip()
@@ -281,7 +315,7 @@ def install() -> PatchStatus:
     else:
         verified["message"] = (
             f"The Verto Safety Cross was upgraded from version "
-            f"{current['patch_version']} to {PATCH_VERSION} successfully."
+            f"{current['patch_version']} to {verified['patch_version']} successfully."
         )
     verified["next_step"] = (
         "Run: bench build --app insights && bench clear-cache && bench restart"
@@ -345,7 +379,11 @@ def remove() -> PatchStatus:
         "responsive_upgrade_available": [DIAGONAL_PATCH_FILE, BASE_PATCH_FILE],
         "diagonal_upgrade_available": [BASE_PATCH_FILE],
     }
-    patch_files = patches_by_state.get(current["state"])
+    patch_files = (
+        [MODERN_PATCH_FILE]
+        if current["state"] == "installed" and current["patch_version"] == PATCH_VERSION
+        else patches_by_state.get(current["state"])
+    )
     if not patch_files:
         raise RuntimeError(
             "The Safety Cross cannot be removed automatically because the Insights "

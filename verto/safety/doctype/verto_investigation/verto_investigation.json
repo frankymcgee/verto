@@ -313,6 +313,10 @@
    "create": 1,
    "report": 1,
    "print": 1
+  },
+  {
+   "read": 1,
+   "role": "WHS Advisor - Internal"
   }
  ],
  "autoname": "format:INV-{#####}",

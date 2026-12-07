@@ -22,7 +22,12 @@
   {"fieldname":"confirmed_at","fieldtype":"Datetime","label":"Confirmed At","read_only":1},
   {"fieldname":"request_key","fieldtype":"Data","label":"Request Key","unique":1,"hidden":1,"reqd":1,"read_only":1}
  ],
- "permissions": [{"role":"All","read":1,"report":1}],
+ "permissions": [{"role":"All","read":1,"report":1},
+  {
+   "read": 1,
+   "role": "WHS Advisor - Internal"
+  }
+ ],
  "sort_field": "creation",
  "sort_order": "DESC",
  "track_changes": 1

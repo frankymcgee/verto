@@ -104,7 +104,7 @@ compatibility target.
   PDF/email output. Voice engines and Raven/Flow chat are configured per site.
 - Dynamic Insights dashboard/chart analysis and filter tools, with readable
   dashboard discovery, saved defaults and quantitative chart context.
-- Optional Safety Cross source deployment runs from the Bench operator console;
+- Optional Safety Cross supports Insights v3.51.0. Deploy it from the Bench operator console;
   Verto Mobile Settings provides read-only status and deployment guidance.
 - INX incident import and sanitisation; role-aware AI tools and review workflows.
 

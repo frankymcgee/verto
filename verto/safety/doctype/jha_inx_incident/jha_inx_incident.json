@@ -218,6 +218,10 @@
    "report": 1,
    "export": 1,
    "print": 1
+  },
+  {
+   "read": 1,
+   "role": "WHS Advisor - Internal"
   }
  ],
  "sort_field": "event_datetime",

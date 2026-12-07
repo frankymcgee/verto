@@ -40,6 +40,9 @@ def ensure_verto_setup():
     from verto.api.timesheet_approval import ensure_approval_page
     from verto.api.internal_timesheet_approval import ensure_internal_review_page_roles
 
+    from verto.safety.permissions import ensure_whs_advisor_permissions
+
+    ensure_whs_advisor_permissions()
     results = {
         "access_profiles": ensure_access_roles_and_profiles(),
         "planner_staffing": ensure_staffing_fields(),

@@ -9,6 +9,8 @@ import frappe
 from frappe import _
 from frappe.utils import cint, get_datetime, now_datetime, today
 
+from verto.safety.permissions import is_whs_advisor
+
 from verto.api.mobile import voice_jha_review as review
 from verto.api.mobile.voice_jha_permissions import user_can_access_work_summary
 
@@ -193,6 +195,8 @@ def get_jha_workpack_status(jha_name: str, revision=None):
 
 def field_record_has_permission(doc, user=None, ptype=None, permission_type=None, **kwargs):
     user = user or frappe.session.user
+    if (ptype or permission_type or "read") == "read" and is_whs_advisor(user):
+        return True
     if (ptype or permission_type or "read") not in {"read", "print", "report", "export"}:
         return False
     return bool(doc and user_can_access_work_summary(doc.get("work_summary"), user)

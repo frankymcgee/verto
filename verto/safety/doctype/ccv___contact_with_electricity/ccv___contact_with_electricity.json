@@ -423,6 +423,10 @@
    "role": "Site Safety Advisor - External",
    "share": 1,
    "write": 1
+  },
+  {
+   "read": 1,
+   "role": "WHS Advisor - Internal"
   }
  ],
  "row_format": "Dynamic",
