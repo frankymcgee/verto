@@ -356,10 +356,10 @@ index 0000000..a28666b
 +</template>
 diff --git a/frontend/src2/charts/components/SafetyCrossChartConfigForm.vue b/frontend/src2/charts/components/SafetyCrossChartConfigForm.vue
 new file mode 100644
-index 0000000..4e0477c
+index 0000000..3bb0438
 --- /dev/null
 +++ b/frontend/src2/charts/components/SafetyCrossChartConfigForm.vue
-@@ -0,0 +1,153 @@
+@@ -0,0 +1,154 @@
 +<script setup lang="ts">
 +import { watchEffect } from 'vue'
 +import { SafetyCrossChartConfig } from '../../types/chart.types'
@@ -408,6 +408,7 @@ index 0000000..4e0477c
 +		<div class="flex flex-col gap-3 pt-1">
 +			<DimensionPicker
 +				label="Date"
++				:enable-granularity="false"
 +				v-model="config.date_column"
 +				:options="props.dimensions"
 +			/>
@@ -882,7 +883,7 @@ index 9f23403..157bb91 100644
  			vue: 'vue/dist/vue.esm-bundler.js',
  			'tailwind.config.js': path.resolve(import.meta.dirname, 'tailwind.config.js'),
 diff --git a/insights/insights/doctype/insights_chart_v3/chart_query.py b/insights/insights/doctype/insights_chart_v3/chart_query.py
-index 6bab7f1..4e1000e 100644
+index 6bab7f1..b9472c8 100644
 --- a/insights/insights/doctype/insights_chart_v3/chart_query.py
 +++ b/insights/insights/doctype/insights_chart_v3/chart_query.py
 @@ -59,8 +59,11 @@ CHART_TYPES = (
@@ -913,17 +914,22 @@ index 6bab7f1..4e1000e 100644
      if chart_type == "Heatmap":
          x_column = config.get("x_column") or {}
          y_column = config.get("y_column") or {}
-@@ -609,6 +621,9 @@ def _add_chart_operation(operations: list[dict], chart_type: str, config: dict):
+@@ -609,6 +621,14 @@ def _add_chart_operation(operations: list[dict], chart_type: str, config: dict):
          _add_sankey_operation(operations, config)
      elif chart_type == "Heatmap":
          _add_heatmap_operation(operations, config)
 +    elif chart_type == "Safety Cross":
-+        dimensions = _named_dimensions(config.get(key) for key in SAFETY_CROSS_COLUMNS)
++        date_column = config.get("date_column") or {}
++        if date_column.get("data_type") in ("Date", "Datetime"):
++            date_column = {**date_column, "granularity": "day"}
++        dimensions = _named_dimensions(
++            [date_column, *(config.get(key) for key in SAFETY_CROSS_COLUMNS[1:])]
++        )
 +        operations.append(_summarize(measures=[count_of_rows()], dimensions=dimensions))
  
  
  def _add_axis_operation(operations: list[dict], config: dict):
-@@ -1466,7 +1481,7 @@ def _y_axis_as_object(y_axis) -> dict:
+@@ -1466,7 +1486,7 @@ def _y_axis_as_object(y_axis) -> dict:
  # The single-Dimension slots a config can hold, over every chart type. The
  # counterpart of `DIMENSION_SLOTS` in the frontend's chart helpers.
  DIMENSION_SLOTS = (
@@ -932,7 +938,7 @@ index 6bab7f1..4e1000e 100644
      "label_column",
      "source_column",
      "target_column",
-@@ -1790,6 +1805,9 @@ SLOT_SHAPES = {
+@@ -1790,6 +1810,9 @@ SLOT_SHAPES = {
      "split_by": {"dimension": {}},
      "y_axis": {"series": [{"measure": {}}]},
      "date_column": {},
