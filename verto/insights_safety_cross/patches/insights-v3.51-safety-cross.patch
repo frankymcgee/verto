@@ -1,3 +1,20 @@
+diff --git a/frontend/src2/charts/adapter/fixtures.ts b/frontend/src2/charts/adapter/fixtures.ts
+index d4e51d2..6de7033 100644
+--- a/frontend/src2/charts/adapter/fixtures.ts
++++ b/frontend/src2/charts/adapter/fixtures.ts
+@@ -1031,6 +1031,12 @@ const ADVERSARIAL_CONFIGS: Record<string, () => object> = {
+ 		y_column: adversarialDimension('region'),
+ 		value_column: toMeasure('revenue'),
+ 	}),
++	'Safety Cross': () => ({
++		date_column: adversarialDimension('created_at'),
++		shift_column: adversarialDimension('channel'),
++		status_column: adversarialDimension('status'),
++		detail_column: adversarialDimension('region'),
++	}),
+ }
+ 
+ function axisConfig() {
 diff --git a/frontend/src2/charts/adapter/index.ts b/frontend/src2/charts/adapter/index.ts
 index 3401662..7b9a903 100644
 --- a/frontend/src2/charts/adapter/index.ts
@@ -30,6 +47,25 @@ index 3401662..7b9a903 100644
  	Map: adaptMapChart,
  	Table: adaptTableChart,
  }
+diff --git a/frontend/src2/charts/adapter/subtitle_contract.test.ts b/frontend/src2/charts/adapter/subtitle_contract.test.ts
+index ac6e0fe..ad33397 100644
+--- a/frontend/src2/charts/adapter/subtitle_contract.test.ts
++++ b/frontend/src2/charts/adapter/subtitle_contract.test.ts
+@@ -1,5 +1,6 @@
+ import { describe, expect, it } from 'vitest'
+ import {
++	adversarialChart,
+ 	axisChart,
+ 	bubbleChart,
+ 	donutChart,
+@@ -28,6 +29,7 @@ const headed: Array<[string, ChartAdapterInput]> = [
+ 	['Sankey', sankeyChart({ source: 'from', target: 'to', measure: 'amount' })],
+ 	['Heatmap', heatmapChart({ x: 'day', y: 'hour', measure: 'orders' })],
+ 	['Map', mapChart({ regions: [{ region: 'India', value: 30 }] })],
++	['Safety Cross', adversarialChart('Safety Cross')],
+ 	['Table', tableChart({ rows: ['region'], values: ['revenue'] })],
+ ]
+ 
 diff --git a/frontend/src2/charts/components/ChartConfigForm.vue b/frontend/src2/charts/components/ChartConfigForm.vue
 index 7b114a6..31c6032 100644
 --- a/frontend/src2/charts/components/ChartConfigForm.vue
@@ -83,11 +119,12 @@ index c7fa988..aa73b70 100644
  		default:
 diff --git a/frontend/src2/charts/components/SafetyCrossChart.vue b/frontend/src2/charts/components/SafetyCrossChart.vue
 new file mode 100644
-index 0000000..2b39a11
+index 0000000..a28666b
 --- /dev/null
 +++ b/frontend/src2/charts/components/SafetyCrossChart.vue
-@@ -0,0 +1,230 @@
+@@ -0,0 +1,231 @@
 +<script setup lang="ts">
++import { Button } from 'frappe-ui'
 +import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 +import { computed, ref, watch } from 'vue'
 +import { SafetyCrossChartConfig } from '../../types/chart.types'
@@ -185,7 +222,7 @@ index 0000000..2b39a11
 +						aria-label="Previous month with data"
 +						@click="changeMonth(-1)"
 +					>
-+						<template #icon><ChevronLeft class="h-4 w-4" /></template>
++						<template #prefix><ChevronLeft class="h-4 w-4" /></template>
 +					</Button>
 +					<div class="min-w-[9rem] text-center text-sm font-medium text-gray-700">
 +						{{ safetyMonthLabel(selectedMonth) }}
@@ -197,7 +234,7 @@ index 0000000..2b39a11
 +						aria-label="Next month with data"
 +						@click="changeMonth(1)"
 +					>
-+						<template #icon><ChevronRight class="h-4 w-4" /></template>
++						<template #prefix><ChevronRight class="h-4 w-4" /></template>
 +					</Button>
 +				</div>
 +
@@ -817,6 +854,33 @@ index 00cf47f..1eb7094 100644
  
  export interface Suggestion {
  	region: string
+diff --git a/frontend/vite.config.js b/frontend/vite.config.js
+index 9f23403..157bb91 100644
+--- a/frontend/vite.config.js
++++ b/frontend/vite.config.js
+@@ -10,6 +10,14 @@ import { defineConfig, searchForWorkspaceRoot } from 'vite'
+ // woff2s. A no-op while the package sits inside the workspace.
+ const frappeUIRoot = fs.realpathSync(path.resolve(import.meta.dirname, 'node_modules/frappe-ui'))
+ 
++// Frappe v16 moved these modules under ui/src after the Insights v3.51 release.
++const frameworkUI = path.resolve(import.meta.dirname, 'node_modules/@framework/ui')
++const frameworkUIAliases = Object.fromEntries(
++	['telemetry/index.ts', 'components/TrialBanner/index.ts']
++		.map((entry) => [`@framework/ui/${entry}`, path.join(frameworkUI, 'src', entry)])
++		.filter(([, source]) => fs.existsSync(source)),
++)
++
+ const echartsEntries = [
+ 	'echarts/core',
+ 	'echarts/charts',
+@@ -80,6 +88,7 @@ export default defineConfig({
+ 	},
+ 	resolve: {
+ 		alias: {
++			...frameworkUIAliases,
+ 			// https://github.com/vitejs/vite/discussions/16730#discussioncomment-13048825
+ 			vue: 'vue/dist/vue.esm-bundler.js',
+ 			'tailwind.config.js': path.resolve(import.meta.dirname, 'tailwind.config.js'),
 diff --git a/insights/insights/doctype/insights_chart_v3/chart_query.py b/insights/insights/doctype/insights_chart_v3/chart_query.py
 index 6bab7f1..4e1000e 100644
 --- a/insights/insights/doctype/insights_chart_v3/chart_query.py
