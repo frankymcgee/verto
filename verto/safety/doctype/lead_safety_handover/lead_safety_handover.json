@@ -126,6 +126,10 @@
    "role": "Lead HSE Advisor",
    "share": 1,
    "write": 1
+  },
+  {
+   "read": 1,
+   "role": "WHS Advisor - Internal"
   }
  ],
  "row_format": "Dynamic",

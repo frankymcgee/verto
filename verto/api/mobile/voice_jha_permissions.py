@@ -2,6 +2,8 @@ import json
 
 import frappe
 
+from verto.safety.permissions import is_whs_advisor
+
 
 JHA_DOCTYPE = "Digital Job Hazard Analysis"
 TASK_DOCTYPE = "Task"
@@ -69,6 +71,9 @@ def has_permission(doc, user=None, ptype=None, permission_type=None, **kwargs):
     if _is_privileged_user(user):
         return True
 
+    if ptype == "read" and is_whs_advisor(user):
+        return True
+
     if ptype not in {"read", "write", "create", "print", "email"}:
         return False
 
@@ -88,7 +93,7 @@ def get_permission_query_conditions(user=None):
     if not user or user == "Guest":
         return "1=0"
 
-    if _is_privileged_user(user):
+    if _is_privileged_user(user) or is_whs_advisor(user):
         return ""
 
     # Task._assign is stored as a JSON array. JSON_CONTAINS gives an exact

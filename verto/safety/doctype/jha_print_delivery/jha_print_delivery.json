@@ -117,6 +117,10 @@
    "role": "All",
    "read": 1,
    "report": 1
+  },
+  {
+   "read": 1,
+   "role": "WHS Advisor - Internal"
   }
  ],
  "sort_field": "modified",

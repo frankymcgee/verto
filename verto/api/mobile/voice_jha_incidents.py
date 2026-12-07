@@ -7,6 +7,8 @@ import frappe
 from frappe import _
 from frappe.utils import cint, now_datetime
 
+from verto.safety.permissions import is_whs_advisor
+
 from verto.api.mobile import jha_risk_signals as risk
 
 
@@ -39,6 +41,8 @@ def incident_has_permission(doc, user=None, ptype=None, permission_type=None, **
         return False
     if user == "Administrator" or "System Manager" in frappe.get_roles(user):
         return True
+    if (ptype or permission_type or "read") == "read" and is_whs_advisor(user):
+        return True
     return (ptype or permission_type or "read") in {"read", "print"} and (not doc or bool(cint(doc.get("available_for_jha"))))
 
 
@@ -47,6 +51,8 @@ def incident_query_conditions(user=None):
     if not user or user == "Guest":
         return "1=0"
     if user == "Administrator" or "System Manager" in frappe.get_roles(user):
+        return ""
+    if is_whs_advisor(user):
         return ""
     return f"`tab{INCIDENT_DOCTYPE}`.available_for_jha = 1"
 

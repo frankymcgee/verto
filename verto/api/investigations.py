@@ -6,6 +6,7 @@ import frappe
 from frappe import _
 from frappe.utils import get_datetime, getdate, now_datetime, today
 
+from verto.safety.permissions import is_whs_advisor
 from verto.safety.icam import ICAM_FACTOR_GROUPS
 from verto.safety.investigation_rules import (
     CONTROL_TYPES, EDITABLE_STATUSES, ICAM_CATEGORIES, METHODS,
@@ -46,14 +47,16 @@ def can_access(user=None):
     return bool(user and user != "Guest" and (is_manager(user) or INVESTIGATOR in frappe.get_roles(user)))
 
 
-def _require_access():
-    if not can_access():
+def _require_access(*, read=False):
+    if not can_access() and not (read and is_whs_advisor(frappe.session.user)):
         frappe.throw(_("You do not have access to Verto Investigations."), frappe.PermissionError)
 
 
 def has_permission(doc, user=None, ptype=None, permission_type=None, **kwargs):
     user = user or frappe.session.user
     kind = ptype or permission_type or "read"
+    if kind == "read" and is_whs_advisor(user):
+        return True
     if not can_access(user) or kind in ("delete", "cancel", "submit", "amend", "share", "email", "export"):
         return False
     if is_manager(user) or kind == "create" or doc is None:
@@ -65,6 +68,8 @@ def has_permission(doc, user=None, ptype=None, permission_type=None, **kwargs):
 
 def query_conditions(user=None):
     user = user or frappe.session.user
+    if is_whs_advisor(user):
+        return ""
     if not can_access(user):
         return "1=0"
     if is_manager(user):
@@ -257,7 +262,7 @@ class InvestigationFileMixin:
 
 
 def _get(name, modified=None, lock=False):
-    _require_access()
+    _require_access(read=not lock)
     doc = frappe.get_doc(DOCTYPE, name)
     doc.check_permission("write" if lock else "read")
     if lock:
@@ -299,7 +304,7 @@ def _payload(doc):
 
 @frappe.whitelist()
 def get_bootstrap():
-    _require_access()
+    _require_access(read=True)
     from verto.default_apps import get_apps
     return {"user": frappe.session.user, "full_name": frappe.db.get_value("User", frappe.session.user, "full_name"),
         "is_manager": is_manager(), "methods": METHODS, "statuses": STATUSES,
@@ -309,7 +314,7 @@ def get_bootstrap():
 
 @frappe.whitelist()
 def list_investigations(search="", status="", method="", start=0, page_length=25):
-    _require_access()
+    _require_access(read=True)
     start, page_length = max(0, min(int(start or 0), 100000)), max(1, min(int(page_length or 25), 100))
     filters = {}
     if status in STATUSES:

@@ -13,8 +13,8 @@ a System Manager. The deployment functions are deliberately not whitelisted.
 
 ## Compatibility and preparation
 
-The packaged patch version is `1.3.0`. Its reference Insights source is
-`v3.12.2`, commit `db795c4`. The installer checks the actual source for a compatible
+The patch for Insights `v3.51.0` (commit `4684507`) is version `2.0.0`.
+Insights `v3.12.2` (commit `db795c4`) continues to use patch version `1.3.0`. The installer checks the actual source for a compatible
 base or known earlier patch before applying changes, and refuses an incompatible
 tree. Review the source status and the Bench's hosting/deployment process before
 starting a build.

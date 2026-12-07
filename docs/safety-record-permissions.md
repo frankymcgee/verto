@@ -50,3 +50,9 @@ list permissions, self-service creation and editing, reviewer access, and forged
 owner values through the generic client APIs. It also verifies that form identity
 values do not silently become a new authorization policy. Run it on the isolated
 v16 test site, not as a permission-reset command on a customer site.
+
+## Internal WHS Advisor
+
+The `WHS Advisor - Internal` role has read access to the standalone DocTypes
+shipped in the Safety module. Child rows follow the permissions of their
+parent record. Existing reviewer grants continue to apply.

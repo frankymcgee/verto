@@ -8,6 +8,8 @@ import frappe
 from frappe import _
 from frappe.utils import cint, now_datetime
 
+from verto.safety.permissions import is_whs_advisor
+
 from verto.api.mobile import voice_jha_review as review
 from verto.api.mobile.voice_jha_fieldwork import locked_jha
 from verto.api.mobile import voice_jha_workpack as workpack
@@ -197,6 +199,8 @@ Continue the normal persisted interview and team leader review (Supervisor or ab
 
 def template_has_permission(doc, user=None, ptype=None, permission_type=None, **kwargs):
     user = user or frappe.session.user
+    if (ptype or permission_type or "read") == "read" and is_whs_advisor(user):
+        return True
     if user == "Guest" or (ptype or permission_type or "read") not in {"read", "print", "report"}:
         return False
     if _is_privileged_user(user):
@@ -217,6 +221,8 @@ def template_query_conditions(user=None):
     if user == "Guest":
         return "1=0"
     if _is_privileged_user(user):
+        return ""
+    if is_whs_advisor(user):
         return ""
     own = _query_conditions(TEMPLATE, user)
     return f"""(({own}) OR (`tab{TEMPLATE}`.status='Approved' AND EXISTS

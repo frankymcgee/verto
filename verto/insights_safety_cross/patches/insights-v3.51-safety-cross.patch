@@ -1,0 +1,950 @@
+diff --git a/frontend/src2/charts/adapter/fixtures.ts b/frontend/src2/charts/adapter/fixtures.ts
+index d4e51d2..6de7033 100644
+--- a/frontend/src2/charts/adapter/fixtures.ts
++++ b/frontend/src2/charts/adapter/fixtures.ts
+@@ -1031,6 +1031,12 @@ const ADVERSARIAL_CONFIGS: Record<string, () => object> = {
+ 		y_column: adversarialDimension('region'),
+ 		value_column: toMeasure('revenue'),
+ 	}),
++	'Safety Cross': () => ({
++		date_column: adversarialDimension('created_at'),
++		shift_column: adversarialDimension('channel'),
++		status_column: adversarialDimension('status'),
++		detail_column: adversarialDimension('region'),
++	}),
+ }
+ 
+ function axisConfig() {
+diff --git a/frontend/src2/charts/adapter/index.ts b/frontend/src2/charts/adapter/index.ts
+index 3401662..7b9a903 100644
+--- a/frontend/src2/charts/adapter/index.ts
++++ b/frontend/src2/charts/adapter/index.ts
+@@ -37,6 +37,7 @@
+  * which, so a plot naming its own event needs nothing from the chrome.
+  */
+ 
++import { defineAsyncComponent } from 'vue'
+ import type { ChartType } from '../../types/chart.types'
+ import { adaptBarChart, adaptLineChart, adaptRowChart } from './axis'
+ import { adaptBubbleChart } from './bubble'
+@@ -59,6 +60,8 @@ export type {
+ 	DrillDownTarget,
+ } from './types'
+ 
++const SafetyCrossChart = defineAsyncComponent(() => import('../components/SafetyCrossChart.vue'))
++
+ export const ADAPTERS: Partial<Record<ChartType, ChartAdapter>> = {
+ 	Bar: adaptBarChart,
+ 	Line: adaptLineChart,
+@@ -69,6 +72,10 @@ export const ADAPTERS: Partial<Record<ChartType, ChartAdapter>> = {
+ 	Bubble: adaptBubbleChart,
+ 	Sankey: adaptSankeyChart,
+ 	Heatmap: adaptHeatmapChart,
++	'Safety Cross': ({ config, result, title, description }) => ({
++		component: SafetyCrossChart,
++		props: { config, result, title, subtitle: description },
++	}),
+ 	Map: adaptMapChart,
+ 	Table: adaptTableChart,
+ }
+diff --git a/frontend/src2/charts/adapter/subtitle_contract.test.ts b/frontend/src2/charts/adapter/subtitle_contract.test.ts
+index ac6e0fe..ad33397 100644
+--- a/frontend/src2/charts/adapter/subtitle_contract.test.ts
++++ b/frontend/src2/charts/adapter/subtitle_contract.test.ts
+@@ -1,5 +1,6 @@
+ import { describe, expect, it } from 'vitest'
+ import {
++	adversarialChart,
+ 	axisChart,
+ 	bubbleChart,
+ 	donutChart,
+@@ -28,6 +29,7 @@ const headed: Array<[string, ChartAdapterInput]> = [
+ 	['Sankey', sankeyChart({ source: 'from', target: 'to', measure: 'amount' })],
+ 	['Heatmap', heatmapChart({ x: 'day', y: 'hour', measure: 'orders' })],
+ 	['Map', mapChart({ regions: [{ region: 'India', value: 30 }] })],
++	['Safety Cross', adversarialChart('Safety Cross')],
+ 	['Table', tableChart({ rows: ['region'], values: ['revenue'] })],
+ ]
+ 
+diff --git a/frontend/src2/charts/components/ChartConfigForm.vue b/frontend/src2/charts/components/ChartConfigForm.vue
+index 7b114a6..31c6032 100644
+--- a/frontend/src2/charts/components/ChartConfigForm.vue
++++ b/frontend/src2/charts/components/ChartConfigForm.vue
+@@ -11,6 +11,7 @@ import {
+ 	MapChartConfig,
+ 	NumberChartConfig,
+ 	SankeyChartConfig,
++	SafetyCrossChartConfig,
+ 	TableChartConfig,
+ } from '../../types/chart.types'
+ import { DimensionOption } from '../../types/query.types'
+@@ -25,6 +26,7 @@ import MapChartConfigForm from './MapChartConfigForm.vue'
+ import NumberChartConfigForm from './NumberChartConfigForm.vue'
+ import BubbleChartConfigForm from './BubbleChartConfigForm.vue'
+ import SankeyChartConfigForm from './SankeyChartConfigForm.vue'
++import SafetyCrossChartConfigForm from './SafetyCrossChartConfigForm.vue'
+ import TableChartConfigForm from './TableChartConfigForm.vue'
+ 
+ const props = defineProps<{ chart: Chart }>()
+@@ -122,4 +124,9 @@ const resultColumnOptions = computed(() => preview.result?.columnOptions || [])
+ 		:dimensions="dimensions"
+ 		:column-options="columnOptions"
+ 	/>
++	<SafetyCrossChartConfigForm
++		v-if="props.chart.doc.chart_type == 'Safety Cross'"
++		v-model="(props.chart.doc.config as SafetyCrossChartConfig)"
++		:dimensions="dimensions"
++	/>
+ </template>
+diff --git a/frontend/src2/charts/components/ChartIcon.vue b/frontend/src2/charts/components/ChartIcon.vue
+index c7fa988..aa73b70 100644
+--- a/frontend/src2/charts/components/ChartIcon.vue
++++ b/frontend/src2/charts/components/ChartIcon.vue
+@@ -12,6 +12,7 @@ import {
+ 	Map,
+ 	ScatterChart,
+ 	Share2,
++	ShieldCheck,
+ 	Table2,
+ } from 'lucide-vue-next'
+ import { computed } from 'vue'
+@@ -42,6 +43,8 @@ const icon = computed(() => {
+ 			return Map
+ 		case 'Sankey':
+ 			return Share2
++		case 'Safety Cross':
++			return ShieldCheck
+ 		case 'Heatmap':
+ 			return Grid3x3
+ 		default:
+diff --git a/frontend/src2/charts/components/SafetyCrossChart.vue b/frontend/src2/charts/components/SafetyCrossChart.vue
+new file mode 100644
+index 0000000..a28666b
+--- /dev/null
++++ b/frontend/src2/charts/components/SafetyCrossChart.vue
+@@ -0,0 +1,231 @@
++<script setup lang="ts">
++import { Button } from 'frappe-ui'
++import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
++import { computed, ref, watch } from 'vue'
++import { SafetyCrossChartConfig } from '../../types/chart.types'
++import { QueryResult } from '../../types/query.types'
++import {
++	DEFAULT_EMPTY_COLOR,
++	buildSafetyCross,
++	getInitialSafetyMonth,
++	getSafetyCrossPosition,
++	getSafetyMonths,
++	safetyMonthLabel,
++} from '../safetyCross'
++import { ChartContainer } from 'frappe-ui/charts'
++
++const props = defineProps<{
++	config: SafetyCrossChartConfig
++	result: QueryResult
++	title?: string
++	subtitle?: string
++}>()
++
++const rows = computed(() => props.result.rows || [])
++const availableMonths = computed(() =>
++	getSafetyMonths(rows.value, props.config.date_column?.dimension_name),
++)
++const selectedMonth = ref('')
++
++watch(
++	[availableMonths, () => props.config.month_mode, () => props.config.fixed_month],
++	([months]) => {
++		if (months.includes(selectedMonth.value) && !props.config.fixed_month) return
++		selectedMonth.value = getInitialSafetyMonth(
++			months,
++			props.config.month_mode,
++			props.config.fixed_month,
++		)
++	},
++	{ immediate: true },
++)
++
++const cross = computed(() => buildSafetyCross(rows.value, props.config, selectedMonth.value))
++const selectedMonthIndex = computed(() => availableMonths.value.indexOf(selectedMonth.value))
++const canGoPrevious = computed(() => selectedMonthIndex.value > 0)
++const canGoNext = computed(
++	() =>
++		selectedMonthIndex.value >= 0 &&
++		selectedMonthIndex.value < availableMonths.value.length - 1,
++)
++const emptyColor = computed(() => props.config.empty_color || DEFAULT_EMPTY_COLOR)
++const hasWarnings = computed(
++	() =>
++		cross.value.ignored.invalidDate +
++			cross.value.ignored.unknownShift +
++			cross.value.ignored.unknownStatus >
++		0,
++)
++
++function changeMonth(offset: number) {
++	const target = selectedMonthIndex.value + offset
++	if (target < 0 || target >= availableMonths.value.length) return
++	selectedMonth.value = availableMonths.value[target]
++}
++
++function tooltip(day: number, shiftName: string, shift: any) {
++	const lines = [
++		`${safetyMonthLabel(selectedMonth.value)} ${day}`,
++		shiftName,
++		shift?.label || props.config.empty_label || 'No record',
++	]
++	if (shift?.count > 1) lines.push(`${shift.count} records (highest severity shown)`)
++	if (shift?.details?.length) lines.push(shift.details.join(' • '))
++	return lines.join('\n')
++}
++</script>
++
++<template>
++	<ChartContainer :title="props.title" :subtitle="props.subtitle">
++		<template #title-suffix><slot name="title-suffix" /></template>
++		<template #actions><slot name="actions" /></template>
++		<div class="flex h-full w-full min-h-0 flex-col rounded bg-white py-1 shadow">
++
++			<div
++				v-if="!availableMonths.length"
++				class="flex flex-1 items-center justify-center p-6 text-center text-sm text-gray-500"
++			>
++				No valid dates were found in the selected date column.
++			</div>
++
++			<div v-else class="flex min-h-0 flex-1 flex-col px-3 pb-3">
++				<div class="mb-2 flex items-center justify-center gap-2">
++					<Button
++						v-if="props.config.show_month_navigation !== false"
++						variant="ghost"
++						:disabled="!canGoPrevious"
++						aria-label="Previous month with data"
++						@click="changeMonth(-1)"
++					>
++						<template #prefix><ChevronLeft class="h-4 w-4" /></template>
++					</Button>
++					<div class="min-w-[9rem] text-center text-sm font-medium text-gray-700">
++						{{ safetyMonthLabel(selectedMonth) }}
++					</div>
++					<Button
++						v-if="props.config.show_month_navigation !== false"
++						variant="ghost"
++						:disabled="!canGoNext"
++						aria-label="Next month with data"
++						@click="changeMonth(1)"
++					>
++						<template #prefix><ChevronRight class="h-4 w-4" /></template>
++					</Button>
++				</div>
++
++				<div
++					class="mx-auto grid min-h-0 w-full max-w-[38rem] flex-1 grid-cols-7 grid-rows-7 gap-1"
++					role="grid"
++					:aria-label="`Safety Cross for ${safetyMonthLabel(selectedMonth)}`"
++				>
++					<div
++						v-for="entry in cross.days"
++						:key="entry.day"
++						class="relative min-h-[2.15rem] overflow-hidden rounded-sm border border-white shadow-sm ring-1 ring-gray-200"
++						:style="{
++							gridRow: getSafetyCrossPosition(entry.day).row,
++							gridColumn: getSafetyCrossPosition(entry.day).column,
++						}"
++						role="gridcell"
++					>
++						<svg
++							class="absolute inset-0 h-full w-full"
++							viewBox="0 0 100 100"
++							preserveAspectRatio="none"
++							focusable="false"
++						>
++							<polygon
++								points="0,0 100,0 0,100"
++								:fill="entry.dayShift?.color || emptyColor"
++							>
++								<title>
++									{{
++										tooltip(
++											entry.day,
++											props.config.day_shift_label || 'Day Shift',
++											entry.dayShift,
++										)
++									}}
++								</title>
++							</polygon>
++							<polygon
++								points="100,0 100,100 0,100"
++								:fill="entry.nightShift?.color || emptyColor"
++							>
++								<title>
++									{{
++										tooltip(
++											entry.day,
++											props.config.night_shift_label || 'Night Shift',
++											entry.nightShift,
++										)
++									}}
++								</title>
++							</polygon>
++							<line
++								x1="0"
++								y1="100"
++								x2="100"
++								y2="0"
++								stroke="rgba(255, 255, 255, 0.8)"
++								stroke-width="1"
++								stroke-linecap="butt"
++								vector-effect="non-scaling-stroke"
++								pointer-events="none"
++							/>
++						</svg>
++						<div
++							class="pointer-events-none absolute inset-0 flex items-center justify-center"
++						>
++							<span
++								class="flex h-6 min-w-6 items-center justify-center rounded-full bg-white/90 px-1 text-xs font-semibold text-gray-800 shadow-sm"
++							>
++								{{ entry.day }}
++							</span>
++						</div>
++					</div>
++				</div>
++
++				<div class="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
++					<div
++						v-for="status in cross.statuses"
++						:key="status.key"
++						class="flex items-center gap-1.5 text-xs text-gray-600"
++					>
++						<span
++							class="h-2.5 w-2.5 rounded-sm ring-1 ring-black/10"
++							:style="{ backgroundColor: status.color }"
++						/>
++						<span>{{ status.label }}</span>
++					</div>
++					<div class="flex items-center gap-1.5 text-xs text-gray-600">
++						<span
++							class="h-2.5 w-2.5 rounded-sm ring-1 ring-black/10"
++							:style="{ backgroundColor: emptyColor }"
++						/>
++						<span>{{ props.config.empty_label || 'No record' }}</span>
++					</div>
++				</div>
++
++				<div class="mt-2 flex items-center justify-center gap-4 text-[11px] text-gray-500">
++					<span>
++						<strong class="font-semibold">Upper left:</strong>
++						{{ props.config.day_shift_label || 'Day Shift' }}
++					</span>
++					<span>
++						<strong class="font-semibold">Lower right:</strong>
++						{{ props.config.night_shift_label || 'Night Shift' }}
++					</span>
++				</div>
++
++				<div
++					v-if="hasWarnings && props.config.show_data_warnings !== false"
++					class="mt-1 text-center text-[11px] text-amber-700"
++					:title="`${cross.ignored.invalidDate} invalid dates, ${cross.ignored.unknownShift} unknown shifts, ${cross.ignored.unknownStatus} unknown statuses`"
++				>
++					Some rows could not be plotted. Hover for details.
++				</div>
++			</div>
++		</div>
++	</ChartContainer>
++</template>
+diff --git a/frontend/src2/charts/components/SafetyCrossChartConfigForm.vue b/frontend/src2/charts/components/SafetyCrossChartConfigForm.vue
+new file mode 100644
+index 0000000..3bb0438
+--- /dev/null
++++ b/frontend/src2/charts/components/SafetyCrossChartConfigForm.vue
+@@ -0,0 +1,154 @@
++<script setup lang="ts">
++import { watchEffect } from 'vue'
++import { SafetyCrossChartConfig } from '../../types/chart.types'
++import { Dimension, DimensionOption } from '../../types/query.types'
++import { DEFAULT_EMPTY_COLOR, DEFAULT_STATUSES } from '../safetyCross'
++import CollapsibleSection from './CollapsibleSection.vue'
++import DimensionPicker from './DimensionPicker.vue'
++
++const props = defineProps<{ dimensions: DimensionOption[] }>()
++const config = defineModel<SafetyCrossChartConfig>({ required: true })
++
++const monthModes = [
++	{ label: 'Latest month with data', value: 'latest' },
++	{ label: 'Earliest month with data', value: 'earliest' },
++	{ label: 'Current month (or latest)', value: 'current' },
++]
++
++watchEffect(() => {
++	config.value.date_column ||= {} as Dimension
++	config.value.shift_column ||= {} as Dimension
++	config.value.status_column ||= {} as Dimension
++	config.value.detail_column ||= {} as Dimension
++	config.value.month_mode ||= 'latest'
++	config.value.show_month_navigation ??= true
++	config.value.show_data_warnings ??= true
++	config.value.day_shift_label ||= 'Day Shift'
++	config.value.night_shift_label ||= 'Night Shift'
++	config.value.day_shift_values ||= 'Day Shift, DS, Day'
++	config.value.night_shift_values ||= 'Night Shift, NS, Night'
++	config.value.empty_label ||= 'No record'
++	config.value.empty_color ||= DEFAULT_EMPTY_COLOR
++
++	for (const status of DEFAULT_STATUSES) {
++		const labelKey = `${status.key}_label` as keyof SafetyCrossChartConfig
++		const valuesKey = `${status.key}_values` as keyof SafetyCrossChartConfig
++		const colorKey = `${status.key}_color` as keyof SafetyCrossChartConfig
++		config.value[labelKey] ||= status.label as never
++		config.value[valuesKey] ||= status.values as never
++		config.value[colorKey] ||= status.color as never
++	}
++})
++</script>
++
++<template>
++	<CollapsibleSection title="Safety Cross">
++		<div class="flex flex-col gap-3 pt-1">
++			<DimensionPicker
++				label="Date"
++				:enable-granularity="false"
++				v-model="config.date_column"
++				:options="props.dimensions"
++			/>
++			<DimensionPicker
++				label="Shift"
++				v-model="config.shift_column"
++				:options="props.dimensions"
++			/>
++			<DimensionPicker
++				label="Safety Status"
++				v-model="config.status_column"
++				:options="props.dimensions"
++			/>
++			<DimensionPicker
++				label="Tooltip Detail (optional)"
++				v-model="config.detail_column"
++				:options="props.dimensions"
++			/>
++		</div>
++	</CollapsibleSection>
++
++	<CollapsibleSection title="Month" collapsed>
++		<div class="flex flex-col gap-3 pt-1">
++			<FormControl
++				v-model="config.month_mode"
++				label="Initial Month"
++				type="select"
++				:options="monthModes"
++			/>
++			<FormControl
++				v-model="config.fixed_month"
++				label="Lock to Month (optional)"
++				placeholder="YYYY-MM"
++			/>
++			<Toggle v-model="config.show_month_navigation" label="Show Month Navigation" />
++		</div>
++	</CollapsibleSection>
++
++	<CollapsibleSection title="Shift Mapping" collapsed>
++		<div class="flex flex-col gap-3 pt-1">
++			<FormControl v-model="config.day_shift_label" label="Day Shift Label" />
++			<FormControl
++				v-model="config.day_shift_values"
++				label="Day Shift Values"
++				description="Comma-separated aliases"
++			/>
++			<FormControl v-model="config.night_shift_label" label="Night Shift Label" />
++			<FormControl
++				v-model="config.night_shift_values"
++				label="Night Shift Values"
++				description="Comma-separated aliases"
++			/>
++		</div>
++	</CollapsibleSection>
++
++	<CollapsibleSection title="Status Mapping & Colours" collapsed>
++		<div class="flex flex-col gap-4 pt-1">
++			<div
++				v-for="status in DEFAULT_STATUSES"
++				:key="status.key"
++				class="flex flex-col gap-2 rounded border p-2.5"
++			>
++				<FormControl
++					v-model="config[`${status.key}_label` as keyof SafetyCrossChartConfig]"
++					label="Legend Label"
++				/>
++				<FormControl
++					v-model="config[`${status.key}_values` as keyof SafetyCrossChartConfig]"
++					label="Source Value(s)"
++					description="Comma-separated aliases"
++				/>
++				<label class="text-xs text-gray-600">
++					Colour
++					<div class="mt-1 flex items-center gap-2">
++						<input
++							v-model="config[`${status.key}_color` as keyof SafetyCrossChartConfig]"
++							type="color"
++							class="h-8 w-10 cursor-pointer rounded border bg-white p-1"
++						/>
++						<FormControl
++							v-model="config[`${status.key}_color` as keyof SafetyCrossChartConfig]"
++							class="flex-1"
++						/>
++					</div>
++				</label>
++			</div>
++
++			<div class="flex flex-col gap-2 rounded border p-2.5">
++				<FormControl v-model="config.empty_label" label="Empty Label" />
++				<label class="text-xs text-gray-600">
++					Empty Colour
++					<div class="mt-1 flex items-center gap-2">
++						<input
++							v-model="config.empty_color"
++							type="color"
++							class="h-8 w-10 cursor-pointer rounded border bg-white p-1"
++						/>
++						<FormControl v-model="config.empty_color" class="flex-1" />
++					</div>
++				</label>
++			</div>
++			<Toggle v-model="config.show_data_warnings" label="Show Data Warnings" />
++		</div>
++	</CollapsibleSection>
++</template>
+diff --git a/frontend/src2/charts/helpers.ts b/frontend/src2/charts/helpers.ts
+index 9f50bed..4687065 100644
+--- a/frontend/src2/charts/helpers.ts
++++ b/frontend/src2/charts/helpers.ts
+@@ -116,6 +116,13 @@ export function ensureConfigSlots(config: any, chart_type: string) {
+ 		config.value_column = config.value_column || {}
+ 	}
+ 
++	if (chart_type === 'Safety Cross') {
++		config.date_column ||= {}
++		config.shift_column ||= {}
++		config.status_column ||= {}
++		config.detail_column ||= {}
++	}
++
+ 	if (chart_type === 'Heatmap') {
+ 		config.x_column = config.x_column || {}
+ 		config.y_column = config.y_column || {}
+@@ -158,6 +165,9 @@ export function firstMeasure(columnOptions: ColumnOption[]): ColumnMeasure | und
+ /** The single-Dimension slots a config can have, over every chart type. */
+ const DIMENSION_SLOTS = [
+ 	'date_column',
++	'shift_column',
++	'status_column',
++	'detail_column',
+ 	'label_column',
+ 	'source_column',
+ 	'target_column',
+diff --git a/frontend/src2/charts/safetyCross.ts b/frontend/src2/charts/safetyCross.ts
+new file mode 100644
+index 0000000..308219f
+--- /dev/null
++++ b/frontend/src2/charts/safetyCross.ts
+@@ -0,0 +1,251 @@
++import { SafetyCrossChartConfig } from '../types/chart.types'
++import { QueryResultRow } from '../types/query.types'
++
++export type SafetyStatus = {
++	key: string
++	label: string
++	values: string
++	color: string
++	severity: number
++}
++
++export type SafetyShift = SafetyStatus & {
++	count: number
++	details: string[]
++}
++
++export type SafetyCrossDay = {
++	day: number
++	dayShift: SafetyShift | null
++	nightShift: SafetyShift | null
++}
++
++export const DEFAULT_EMPTY_COLOR = '#E5E7EB'
++
++export const DEFAULT_STATUSES: SafetyStatus[] = [
++	{
++		key: 'safe_shift',
++		label: 'Safe Shift',
++		values: 'Safe Shift',
++		color: '#22C55E',
++		severity: 1,
++	},
++	{
++		key: 'safe_with_improvements',
++		label: 'Safe With Improvements',
++		values: 'Safe With Improvements',
++		color: '#FACC15',
++		severity: 2,
++	},
++	{
++		key: 'unsafe_shift',
++		label: 'Unsafe Shift',
++		values: 'Unsafe Shift',
++		color: '#F97316',
++		severity: 3,
++	},
++	{
++		key: 'unsafe_shift_with_incident',
++		label: 'Unsafe Shift With Incident',
++		values: 'Unsafe Shift With Incident',
++		color: '#DC2626',
++		severity: 4,
++	},
++]
++
++export function normalizeText(value: unknown) {
++	return String(value ?? '')
++		.trim()
++		.toLowerCase()
++		.replace(/[_-]+/g, ' ')
++		.replace(/\s+/g, ' ')
++}
++
++function aliases(value?: string) {
++	return String(value ?? '')
++		.split(',')
++		.map(normalizeText)
++		.filter(Boolean)
++}
++
++export function parseSafetyDate(value: unknown) {
++	if (value instanceof Date && !Number.isNaN(value.getTime())) {
++		return new Date(value.getFullYear(), value.getMonth(), value.getDate())
++	}
++
++	const text = String(value ?? '').trim()
++	if (!text) return null
++
++	const iso = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)
++	if (iso) return validDate(Number(iso[1]), Number(iso[2]), Number(iso[3]))
++
++	const australian = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/)
++	if (australian) {
++		return validDate(Number(australian[3]), Number(australian[2]), Number(australian[1]))
++	}
++
++	const parsed = new Date(text)
++	if (Number.isNaN(parsed.getTime())) return null
++	return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate())
++}
++
++function validDate(year: number, month: number, day: number) {
++	const date = new Date(year, month - 1, day)
++	return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
++		? date
++		: null
++}
++
++export function safetyMonthKey(date: Date) {
++	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
++}
++
++export function safetyMonthLabel(key: string) {
++	if (!/^\d{4}-\d{2}$/.test(key)) return ''
++	const [year, month] = key.split('-').map(Number)
++	return new Intl.DateTimeFormat(undefined, {
++		month: 'long',
++		year: 'numeric',
++	}).format(new Date(year, month - 1, 1))
++}
++
++export function getSafetyStatuses(config: SafetyCrossChartConfig) {
++	return DEFAULT_STATUSES.map((status) => ({
++		...status,
++		label: config[`${status.key}_label` as keyof SafetyCrossChartConfig] || status.label,
++		values: config[`${status.key}_values` as keyof SafetyCrossChartConfig] || status.values,
++		color: config[`${status.key}_color` as keyof SafetyCrossChartConfig] || status.color,
++	})) as SafetyStatus[]
++}
++
++export function normalizeSafetyShift(value: unknown, config: SafetyCrossChartConfig) {
++	const normalized = normalizeText(value)
++	const dayAliases = [
++		'day',
++		'day shift',
++		'dayshift',
++		'ds',
++		'd',
++		...aliases(config.day_shift_values),
++	]
++	const nightAliases = [
++		'night',
++		'night shift',
++		'nightshift',
++		'ns',
++		'n',
++		...aliases(config.night_shift_values),
++	]
++	if (dayAliases.map(normalizeText).includes(normalized)) return 'day'
++	if (nightAliases.map(normalizeText).includes(normalized)) return 'night'
++	return null
++}
++
++export function resolveSafetyStatus(value: unknown, statuses: SafetyStatus[]) {
++	const normalized = normalizeText(value)
++	if (!normalized) return null
++	return (
++		statuses.find((status) =>
++			[...aliases(status.values), normalizeText(status.label)].includes(normalized),
++		) || null
++	)
++}
++
++export function getSafetyMonths(rows: QueryResultRow[], dateColumn: string) {
++	if (!dateColumn) return []
++	return [
++		...new Set(
++			rows
++				.map((row) => parseSafetyDate(row[dateColumn]))
++				.filter((date): date is Date => Boolean(date))
++				.map(safetyMonthKey),
++		),
++	].sort()
++}
++
++export function getInitialSafetyMonth(months: string[], mode = 'latest', fixedMonth = '') {
++	if (!months.length) return ''
++	if (fixedMonth && months.includes(fixedMonth)) return fixedMonth
++	if (mode === 'earliest') return months[0]
++	if (mode === 'current') {
++		const current = safetyMonthKey(new Date())
++		if (months.includes(current)) return current
++	}
++	return months[months.length - 1]
++}
++
++export function buildSafetyCross(
++	rows: QueryResultRow[],
++	config: SafetyCrossChartConfig,
++	selectedMonth: string,
++) {
++	const statuses = getSafetyStatuses(config)
++	const days: SafetyCrossDay[] = Array.from({ length: 31 }, (_, index) => ({
++		day: index + 1,
++		dayShift: null,
++		nightShift: null,
++	}))
++	const ignored = { invalidDate: 0, unknownShift: 0, unknownStatus: 0 }
++	const dateColumn = config.date_column?.dimension_name
++	const shiftColumn = config.shift_column?.dimension_name
++	const statusColumn = config.status_column?.dimension_name
++	const detailColumn = config.detail_column?.dimension_name
++
++	for (const row of rows) {
++		const date = parseSafetyDate(row[dateColumn])
++		if (!date) {
++			ignored.invalidDate += 1
++			continue
++		}
++		if (safetyMonthKey(date) !== selectedMonth) continue
++
++		const shift = normalizeSafetyShift(row[shiftColumn], config)
++		if (!shift) {
++			ignored.unknownShift += 1
++			continue
++		}
++
++		const status = resolveSafetyStatus(row[statusColumn], statuses)
++		if (!status) {
++			ignored.unknownStatus += 1
++			continue
++		}
++
++		const day = days[date.getDate() - 1]
++		const shiftKey = shift === 'day' ? 'dayShift' : 'nightShift'
++		const existing = day[shiftKey]
++		const count = Number(row.count_of_rows) || 1
++		const detail = detailColumn ? String(row[detailColumn] ?? '').trim() : ''
++
++		if (!existing) {
++			day[shiftKey] = {
++				...status,
++				count,
++				details: detail ? [detail] : [],
++			}
++			continue
++		}
++
++		const details =
++			detail && !existing.details.includes(detail)
++				? [...existing.details, detail]
++				: existing.details
++		day[shiftKey] =
++			status.severity > existing.severity
++				? { ...status, count: existing.count + count, details }
++				: { ...existing, count: existing.count + count, details }
++	}
++
++	return { days, statuses, ignored }
++}
++
++export function getSafetyCrossPosition(day: number) {
++	if (day <= 3) return { row: 1, column: day + 2 }
++	if (day <= 6) return { row: 2, column: day - 1 }
++	if (day <= 27) {
++		const offset = day - 7
++		return { row: 3 + Math.floor(offset / 7), column: 1 + (offset % 7) }
++	}
++	if (day <= 30) return { row: 6, column: day - 25 }
++	return { row: 7, column: 4 }
++}
+diff --git a/frontend/src2/types/chart.types.ts b/frontend/src2/types/chart.types.ts
+index 00cf47f..1eb7094 100644
+--- a/frontend/src2/types/chart.types.ts
++++ b/frontend/src2/types/chart.types.ts
+@@ -15,6 +15,7 @@ export const CHARTS = [
+ 	'Bubble',
+ 	'Sankey',
+ 	'Heatmap',
++	'Safety Cross',
+ ]
+ export type ChartType = (typeof CHARTS)[number]
+ 
+@@ -372,6 +373,35 @@ export type HeatmapChartConfig = NumberFormatConfig & {
+ 	max?: number
+ }
+ 
++export type SafetyCrossChartConfig = {
++	date_column: Dimension
++	shift_column: Dimension
++	status_column: Dimension
++	detail_column: Dimension
++	month_mode?: 'latest' | 'earliest' | 'current'
++	fixed_month?: string
++	show_month_navigation?: boolean
++	show_data_warnings?: boolean
++	day_shift_label?: string
++	night_shift_label?: string
++	day_shift_values?: string
++	night_shift_values?: string
++	safe_shift_label?: string
++	safe_shift_values?: string
++	safe_shift_color?: string
++	safe_with_improvements_label?: string
++	safe_with_improvements_values?: string
++	safe_with_improvements_color?: string
++	unsafe_shift_label?: string
++	unsafe_shift_values?: string
++	unsafe_shift_color?: string
++	unsafe_shift_with_incident_label?: string
++	unsafe_shift_with_incident_values?: string
++	unsafe_shift_with_incident_color?: string
++	empty_label?: string
++	empty_color?: string
++}
++
+ export type ChartConfig =
+ 	| LineChartConfig
+ 	| BarChartConfig
+@@ -383,6 +413,7 @@ export type ChartConfig =
+ 	| BubbleChartConfig
+ 	| SankeyChartConfig
+ 	| HeatmapChartConfig
++	| SafetyCrossChartConfig
+ 
+ export interface Suggestion {
+ 	region: string
+diff --git a/frontend/vite.config.js b/frontend/vite.config.js
+index 9f23403..157bb91 100644
+--- a/frontend/vite.config.js
++++ b/frontend/vite.config.js
+@@ -10,6 +10,14 @@ import { defineConfig, searchForWorkspaceRoot } from 'vite'
+ // woff2s. A no-op while the package sits inside the workspace.
+ const frappeUIRoot = fs.realpathSync(path.resolve(import.meta.dirname, 'node_modules/frappe-ui'))
+ 
++// Frappe v16 moved these modules under ui/src after the Insights v3.51 release.
++const frameworkUI = path.resolve(import.meta.dirname, 'node_modules/@framework/ui')
++const frameworkUIAliases = Object.fromEntries(
++	['telemetry/index.ts', 'components/TrialBanner/index.ts']
++		.map((entry) => [`@framework/ui/${entry}`, path.join(frameworkUI, 'src', entry)])
++		.filter(([, source]) => fs.existsSync(source)),
++)
++
+ const echartsEntries = [
+ 	'echarts/core',
+ 	'echarts/charts',
+@@ -80,6 +88,7 @@ export default defineConfig({
+ 	},
+ 	resolve: {
+ 		alias: {
++			...frameworkUIAliases,
+ 			// https://github.com/vitejs/vite/discussions/16730#discussioncomment-13048825
+ 			vue: 'vue/dist/vue.esm-bundler.js',
+ 			'tailwind.config.js': path.resolve(import.meta.dirname, 'tailwind.config.js'),
+diff --git a/insights/insights/doctype/insights_chart_v3/chart_query.py b/insights/insights/doctype/insights_chart_v3/chart_query.py
+index 6bab7f1..b9472c8 100644
+--- a/insights/insights/doctype/insights_chart_v3/chart_query.py
++++ b/insights/insights/doctype/insights_chart_v3/chart_query.py
+@@ -59,8 +59,11 @@ CHART_TYPES = (
+     "Bubble",
+     "Sankey",
+     "Heatmap",
++    "Safety Cross",
+ )
+ 
++SAFETY_CROSS_COLUMNS = ("date_column", "shift_column", "status_column", "detail_column")
++
+ DEFAULT_MAX_COLUMN_VALUES = 10
+ 
+ # how many points an `auto` axis is cut into at most, over the stretch the reader
+@@ -295,6 +298,15 @@ def config_errors(chart_type: str, query: str, config: dict | None) -> list[str]
+         if not (config.get("value_column") or {}).get("measure_name"):
+             errors.append(_("Value column is required"))
+ 
++    if chart_type == "Safety Cross":
++        for key, label in (
++            ("date_column", _("Date column is required")),
++            ("shift_column", _("Shift column is required")),
++            ("status_column", _("Status column is required")),
++        ):
++            if not (config.get(key) or {}).get("column_name"):
++                errors.append(label)
++
+     if chart_type == "Heatmap":
+         x_column = config.get("x_column") or {}
+         y_column = config.get("y_column") or {}
+@@ -609,6 +621,14 @@ def _add_chart_operation(operations: list[dict], chart_type: str, config: dict):
+         _add_sankey_operation(operations, config)
+     elif chart_type == "Heatmap":
+         _add_heatmap_operation(operations, config)
++    elif chart_type == "Safety Cross":
++        date_column = config.get("date_column") or {}
++        if date_column.get("data_type") in ("Date", "Datetime"):
++            date_column = {**date_column, "granularity": "day"}
++        dimensions = _named_dimensions(
++            [date_column, *(config.get(key) for key in SAFETY_CROSS_COLUMNS[1:])]
++        )
++        operations.append(_summarize(measures=[count_of_rows()], dimensions=dimensions))
+ 
+ 
+ def _add_axis_operation(operations: list[dict], config: dict):
+@@ -1466,7 +1486,7 @@ def _y_axis_as_object(y_axis) -> dict:
+ # The single-Dimension slots a config can hold, over every chart type. The
+ # counterpart of `DIMENSION_SLOTS` in the frontend's chart helpers.
+ DIMENSION_SLOTS = (
+-    "date_column",
++    *SAFETY_CROSS_COLUMNS,
+     "label_column",
+     "source_column",
+     "target_column",
+@@ -1790,6 +1810,9 @@ SLOT_SHAPES = {
+     "split_by": {"dimension": {}},
+     "y_axis": {"series": [{"measure": {}}]},
+     "date_column": {},
++    "shift_column": {},
++    "status_column": {},
++    "detail_column": {},
+     "label_column": {},
+     "value_column": {},
+     "location_column": {},
