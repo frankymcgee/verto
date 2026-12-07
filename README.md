@@ -128,6 +128,8 @@ compatibility target.
 
 Dependency ranges live in `pyproject.toml` and the package manifests. The exact
 integration-test stack and dependency revisions are recorded in `ci/stack.json`.
+See the [December dependency security review](docs/security/2026-12-07-dependency-review.md)
+for the patched versions, affected caller paths and validation of alerts #139–150.
 
 ## Install or update
 
