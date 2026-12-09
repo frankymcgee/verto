@@ -332,7 +332,7 @@ function show_safety_cross_deployment_guidance() {
     indicator: 'blue',
     message: `
       <p>${__('Installing or updating Safety Cross changes and rebuilds the shared Insights app for every site on this Bench.')}</p>
-      <p>${__('Use Check Safety Cross Status to review source compatibility. The server operator runs the commands over SSH.')}</p>
+      <p>${__('Use Check Safety Cross Status to review source compatibility. Ask your server operator or hosting provider to run the commands over SSH.')}</p>
       <p><strong>${__('Pilot')}</strong></p>
       <p>${frappe.utils.escape_html(__('Replace <bench> with the Pilot bench name and <site> with the affected site. Run each command after the previous one succeeds.'))}</p>
       <pre>${frappe.utils.escape_html(pilotCommands)}</pre>
