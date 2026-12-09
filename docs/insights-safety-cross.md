@@ -26,6 +26,24 @@ an installed site that uses Insights:
 bench --site <site> execute verto.insights_safety_cross.installer.status
 ```
 
+## Pilot deployment
+
+Use **Check Safety Cross Status** to review compatibility, then run the following
+commands over SSH. Replace `<bench>` with the Pilot bench name (for example,
+`my-bench`) and `<site>` with an affected site. Run each command after the
+previous one succeeds.
+
+```sh
+pilot -b <bench> frappe --site <site> execute verto.insights_safety_cross.installer.install
+pilot -b <bench> build --force --apps insights
+pilot -b <bench> frappe --site <site> clear-cache
+pilot -b <bench> restart
+```
+
+The forced build uses the patched local Insights source. If the source is already
+installed and the build failed, retry from the build command. The restart affects
+the whole bench. Refresh Insights after it completes.
+
 ## Synchronous operator deployment
 
 The existing operator command applies or upgrades the patch, builds Insights,
