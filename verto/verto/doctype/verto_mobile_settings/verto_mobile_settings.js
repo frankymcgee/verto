@@ -320,15 +320,25 @@ function show_safety_cross_status(frm) {
 }
 
 function show_safety_cross_deployment_guidance() {
-  const command = 'bench --site <site> execute verto.insights_safety_cross.installer.deploy'
+  const pilotCommands = [
+    'pilot -b <bench> frappe --site <site> execute verto.insights_safety_cross.installer.install',
+    'pilot -b <bench> build --force --apps insights',
+    'pilot -b <bench> frappe --site <site> clear-cache',
+    'pilot -b <bench> restart',
+  ].join('\n')
+  const benchCommand = 'bench --site <site> execute verto.insights_safety_cross.installer.deploy'
   frappe.msgprint({
     title: __('Safety Cross Deployment'),
     indicator: 'blue',
     message: `
       <p>${__('Installing or updating Safety Cross changes and rebuilds the shared Insights app for every site on this Bench.')}</p>
-      <p>${__('Ask your server operator or hosting provider to deploy it from the Bench console. A site System Manager cannot start this operation from Desk.')}</p>
-      <pre>${frappe.utils.escape_html(command)}</pre>
-      <p class="text-muted">${__('The operator should review the supported Insights version and deployment instructions before running the command. Check Safety Cross Status remains available here.')}</p>
+      <p>${__('Use Check Safety Cross Status to review source compatibility. Ask your server operator or hosting provider to run the commands over SSH.')}</p>
+      <p><strong>${__('Pilot')}</strong></p>
+      <p>${frappe.utils.escape_html(__('Replace <bench> with the Pilot bench name and <site> with the affected site. Run each command after the previous one succeeds.'))}</p>
+      <pre>${frappe.utils.escape_html(pilotCommands)}</pre>
+      <p>${__('If the source is already installed and the build failed, retry from the build command. Refresh Insights after the restart.')}</p>
+      <p><strong>${__('Standard Bench')}</strong></p>
+      <pre>${frappe.utils.escape_html(benchCommand)}</pre>
     `,
   })
 }
