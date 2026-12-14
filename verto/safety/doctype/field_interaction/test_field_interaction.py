@@ -1,8 +1,8 @@
 from frappe import new_doc
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 
-class TestFieldInteraction(FrappeTestCase):
+class TestFieldInteraction(IntegrationTestCase):
     def test_mobile_observation_score_excludes_na(self):
         doc = new_doc("Field Interaction")
         doc.quality_precommencement = "Yes"

@@ -1,8 +1,8 @@
 from frappe import new_doc
-from frappe.tests.utils import FrappeTestCase
+from frappe.tests import IntegrationTestCase
 
 
-class TestCriticalControlVerification(FrappeTestCase):
+class TestCriticalControlVerification(IntegrationTestCase):
     def test_save_validation_scores_fixed_answer_and_ignores_na(self):
         doc = new_doc("Critical Control Verification")
         doc.ccv_selected = "Confined Space"
