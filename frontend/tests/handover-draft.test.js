@@ -99,3 +99,31 @@ describe('PERI handover drafts', () => {
     expect(defaultHandoverPeriod('2026-11-24 06:00:00')).toEqual({ start: '2026-11-23T18:00:00', end: '2026-11-24T06:00:00' })
   })
 })
+
+describe('optional shutdown shift findings', () => {
+  it('keeps the normal draft available when shutdown findings are disabled', async () => {
+    mocks.api.mockResolvedValueOnce({ message: { enabled: false, astra: false } })
+    wrapper = mount(HandoverDraftPanel, { props: { ...props(), handoverDoctype: 'Lead Safety Handover' } })
+    await flushPromises()
+    expect(wrapper.text()).toContain('Prepare handover draft')
+    expect(wrapper.text()).not.toContain('Review shift findings')
+  })
+
+  it('requests Astra only when selected and applies suggested text only on explicit action', async () => {
+    mocks.api.mockResolvedValueOnce({ message: { enabled: true, astra: true } })
+    mocks.api.mockResolvedValueOnce({ message: { ...suggestion(), ai_draft: 'Draft finding [S1]' } })
+    wrapper = mount(HandoverDraftPanel, { props: { ...props(), handoverDoctype: 'Lead Safety Handover' }, attachTo: document.body })
+    await flushPromises()
+    wrapper.findComponent(Checkbox).vm.$emit('update:modelValue', true)
+    await flushPromises()
+    await click('Review shift findings')
+    const [url, options] = mocks.api.mock.calls[1]
+    expect(url).toContain('prepare_shutdown_findings')
+    expect(JSON.parse(options.body)).toMatchObject({ use_astra: true, project: 'PROJ-1' })
+    expect(wrapper.text()).toContain('Draft finding [S1]')
+    expect(wrapper.emitted('apply')).toBeUndefined()
+    await click('Use draft in row')
+    expect(wrapper.emitted('apply')[0][0].fields.shift_findings).toContain('Draft finding [S1]')
+    expect(mocks.api).toHaveBeenCalledTimes(2)
+  })
+})

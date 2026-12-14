@@ -19,6 +19,7 @@ class TestShutdownFindings(unittest.TestCase):
         frappe.whitelist = lambda **_kwargs: lambda function: function
         frappe.PermissionError = PermissionError
         frappe.ValidationError = ValueError
+        frappe.DoesNotExistError = FileNotFoundError
         frappe.session = SimpleNamespace(user="advisor@example.test")
         frappe.local = SimpleNamespace(response_headers={})
         frappe.db = SimpleNamespace(exists=Mock(return_value=True))
@@ -40,7 +41,10 @@ class TestShutdownFindings(unittest.TestCase):
         }
         frappe.get_cached_doc = Mock(return_value=self.settings)
         self.project = Record(name="PROJECT-1")
-        frappe.get_doc = Mock(return_value=self.project)
+        self.denied_records = set()
+        frappe.get_doc = Mock(side_effect=lambda doctype, name: (
+            self.project if doctype == "Project" else Record(denied=["read"] if name in self.denied_records else [])
+        ))
         self.records = [
             Record(name="CCV-1", creation="2026-12-14 17:00:00", ccv_selected="Confined Space",
                    safety_category="Improvement Required", improvement_required="Barricading",
@@ -60,6 +64,9 @@ class TestShutdownFindings(unittest.TestCase):
         frappe.get_list = Mock(side_effect=lambda *args, **kwargs: self.records)
         frappe.get_meta = Mock(side_effect=lambda doctype: SimpleNamespace(fields={
             "Critical Control Verification": specs,
+            "Safety Identification Rectification": [
+                field("link_project", "Link", options="Project"), field("description_of_the_identification"),
+            ],
             "Handover Information": [field(key, "Text Editor") for key in (
                 "shift_findings", "ccv_snapshot", "upcoming_shift_focus")],
         }[doctype]))
@@ -162,3 +169,17 @@ class TestShutdownFindings(unittest.TestCase):
             parsing.extract_output_text.return_value = '{"bullets":[{"text":"Unsupported","source_ids":["S99"]}]}'
             with self.assertRaises(ValueError):
                 self.real_generate(sources)
+
+    def test_note_only_finding_surfaces_and_doc_denial_never_leaks(self):
+        self.settings["shutdown_ccvs"] = 0
+        self.settings["shutdown_rectifications"] = 1
+        self.records = [
+            Record(name="HAZ-1", creation="2026-12-14 17:00:00", description_of_the_identification="Damaged gate latch"),
+            Record(name="HAZ-2", creation="2026-12-14 19:00:00", description_of_the_identification="Do not reveal"),
+        ]
+        self.denied_records.add("HAZ-2")
+        reply = self.prepare()
+        self.assertIn("Damaged gate latch [S1]", reply["fields"]["shift_findings"])
+        self.assertEqual(len(reply["sources"]), 1)
+        self.assertNotIn("Do not reveal", str(reply))
+        self.assertTrue(any("document level" in warning for warning in reply["warnings"]))

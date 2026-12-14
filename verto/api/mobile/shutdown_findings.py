@@ -160,8 +160,15 @@ def _collect(project, start, end, active, warnings):
             warnings.append(f"{doctype}: latest {LIMIT} readable records only; counts are not whole-shift totals.")
         counts = Counter()
         unknown_ccv = False
-        selected = rows[:LIMIT]
-        for row in selected:
+        count = 0
+        inaccessible = False
+        for row in rows[:LIMIT]:
+            try:
+                frappe.get_doc(doctype, row["name"]).check_permission("read")
+            except (frappe.PermissionError, frappe.DoesNotExistError):
+                inaccessible = True
+                continue
+            count += 1
             result = _record_outcomes(doctype, controls, row)
             counts.update(result)
             if doctype == "Critical Control Verification" and _select(row.get("ccv_selected")) not in CCV_PREFIXES:
@@ -183,9 +190,11 @@ def _collect(project, start, end, active, warnings):
             source["result"] = {key: result[key] for key in ("in_place", "fixed", "no")}
             source["id"] = f"S{len(sources) + 1}"
             sources.append(source)
+        if inaccessible:
+            warnings.append(f"{doctype}: records no longer readable at document level were excluded.")
         if unknown_ccv:
             warnings.append(f"{doctype}: control answers for unknown verification categories were not scored.")
-        metrics.append(_report(doctype, counts, len(selected)))
+        metrics.append(_report(doctype, counts, count))
     return sources, metrics
 
 
@@ -222,9 +231,12 @@ def _findings(sources):
         status = values.get("safety_category")
         immediate = values.get("if_there_is_an_immediate_risk_has_this_been_controlled")
         no, fixed = source["result"]["no"], source["result"]["fixed"]
-        if not (status or immediate or no or fixed or source["at_risk"] or source["positives"]):
+        hazard_note = next(iter(source["notes"]), "") if source["doctype"] == "Safety Identification Rectification" else ""
+        if not (status or immediate or no or fixed or source["at_risk"] or source["positives"] or hazard_note):
             continue
         notes = [str(value) for value in (status, values.get("ccv_selected"), values.get("improvement_required")) if value]
+        if hazard_note:
+            notes.append(f"Recorded note: {' '.join(hazard_note.split())[:220]}")
         if immediate:
             notes.append(f"Immediate risk controlled as recorded: {immediate}")
         if no:
