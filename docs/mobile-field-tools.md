@@ -98,6 +98,9 @@ Desk and mobile saves use the same observed-answer score. Yes earns full credit,
 Fixed on the spot earns 75% credit, and No earns none. N/A and unanswered items
 are excluded. This is not whole-site compliance or a measure of scheduled checks.
 
+The read-only Observed Score displays Not scored if there were no applicable
+answers. Only the selected risk category contributes to a CCV score.
+
 For reports, only include records with `compliance_answer_count > 0` in scores;
 Frappe can store an unscored Percent field as numeric zero, which is not a
 measured 0%. Historical records are not backfilled, and legacy scores should not

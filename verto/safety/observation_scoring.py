@@ -11,4 +11,6 @@ def set_observation_score(doc, fieldnames):
     ]
     count = len(ratings)
     doc.set("compliance_answer_count", count)
-    doc.set("compliance_percentage", round(100 * sum(ratings) / count, 2) if count else None)
+    percentage = round(100 * sum(ratings) / count, 2) if count else None
+    doc.set("compliance_percentage", percentage)
+    doc.set("observed_score_label", f"{percentage:g}%" if count else "Not scored")

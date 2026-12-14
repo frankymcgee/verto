@@ -20,3 +20,4 @@ class TestFieldInteraction(FrappeTestCase):
         doc.set_compliance_percentage()
         self.assertEqual(doc.compliance_answer_count, 0)
         self.assertIsNone(doc.compliance_percentage)
+        self.assertEqual(doc.observed_score_label, "Not scored")

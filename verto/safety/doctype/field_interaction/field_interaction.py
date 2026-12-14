@@ -50,6 +50,7 @@ class FieldInteraction(Document):
             updates.update(
                 compliance_percentage=self.get("compliance_percentage"),
                 compliance_answer_count=self.get("compliance_answer_count"),
+                observed_score_label=self.get("observed_score_label"),
             )
 
         return {
