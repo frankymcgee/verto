@@ -131,14 +131,17 @@ def _report(name, counts, number):
 
 def _collect(project, start, end, active, warnings):
     sources, metrics = [], []
+    incomplete = False
     for doctype in active:
         if not frappe.db.exists("DocType", doctype) or not frappe.has_permission(doctype, "read"):
             warnings.append(f"{doctype}: unavailable or not readable.")
+            incomplete = True
             continue
         fields = handover._fields(frappe.get_meta(doctype))
         link = fields.get("link_project")
         if not link or link.fieldtype != "Link" or link.options != "Project":
             warnings.append(f"{doctype}: no readable exact Project link.")
+            incomplete = True
             continue
         summaries = [name for name in SUMMARY_FIELDS[doctype] if name in fields]
         notes = [name for name in NOTE_FIELDS[doctype] if name in fields]
@@ -155,9 +158,11 @@ def _collect(project, start, end, active, warnings):
             )
         except frappe.PermissionError:
             warnings.append(f"{doctype}: records or fields are not readable.")
+            incomplete = True
             continue
         if len(rows) > LIMIT:
             warnings.append(f"{doctype}: latest {LIMIT} readable records only; counts are not whole-shift totals.")
+            incomplete = True
         counts = Counter()
         unknown_ccv = False
         count = 0
@@ -192,10 +197,12 @@ def _collect(project, start, end, active, warnings):
             sources.append(source)
         if inaccessible:
             warnings.append(f"{doctype}: records no longer readable at document level were excluded.")
+            incomplete = True
         if unknown_ccv:
             warnings.append(f"{doctype}: control answers for unknown verification categories were not scored.")
+            incomplete = True
         metrics.append(_report(doctype, counts, count))
-    return sources, metrics
+    return sources, metrics, incomplete
 
 
 def _priority(source):
@@ -351,22 +358,43 @@ def prepare_shutdown_findings(handover_doctype: str, project: str, period_start:
     settings = _settings()
     active = [name for name, field in SOURCES.items() if _enabled(settings.get(field))]
     warnings = ["Selected by document creation (received time). Offline records may describe a different shift."]
-    sources, metrics = _collect(project_doc, start, end, active, warnings)
+    sources, metrics, incomplete = _collect(project_doc, start, end, active, warnings)
     sources.sort(key=_priority, reverse=True)
     fields, model, ai_draft = {}, "", ""
+    timezone = handover.get_system_timezone()
+    scope_note = (
+        f"Readable forms received from {start} to before {end} ({timezone}), not necessarily observed then. "
+        "These results are not a measure of shift-wide compliance."
+    )
+    can_apply = bool(sources) and not incomplete
+    if incomplete:
+        warnings.append(
+            "Coverage is incomplete. These records are for review only; no summary can be applied. "
+            "Shorten the period if the record limit was reached, or resolve the source/access issue before retrying."
+        )
     if not sources:
         warnings.append("No readable records matched. This does not establish that work was safe or controls were verified.")
-    if sources and "shift_findings" in editable:
-        fields["shift_findings"] = _findings(sources)
     include_results = _enabled(settings.get("shutdown_control_results"))
-    if include_results and metrics and "ccv_snapshot" in editable:
-        fields["ccv_snapshot"] = _observations(metrics)
-    if _enabled(settings.get("shutdown_watchlist")) and "upcoming_shift_focus" in editable:
-        fields["upcoming_shift_focus"] = _watchlist(sources)
-    if sources and _enabled(use_astra):
+    if can_apply:
+        findings = _findings(sources)
+        candidates = {"shift_findings": f"Selected recorded findings:\n{findings}" if findings else ""}
+        if include_results and metrics:
+            candidates["ccv_snapshot"] = _observations(metrics)
+        if _enabled(settings.get("shutdown_watchlist")):
+            watchlist = _watchlist(sources)
+            candidates["upcoming_shift_focus"] = f"Selected recurring findings:\n{watchlist}" if watchlist else ""
+        fields = {
+            name: f"{scope_note}\n\n{value}"
+            for name, value in candidates.items() if name in editable and value
+        }
+    if can_apply and "shift_findings" in editable and _enabled(use_astra):
         try:
             ai_draft = _generate(sources[:AI_LIMIT])
             model = MODEL
+            if ai_draft:
+                fields.setdefault("shift_findings", scope_note)
+                if len(sources) > AI_LIMIT:
+                    ai_draft = f"Based on {AI_LIMIT} prioritised records out of {len(sources)} readable records.\n{ai_draft}"
         except Exception:
             frappe.log_error(title="PERI shutdown findings synthesis failed", message="Astra did not return a usable draft.")
             warnings.append("Astra could not generate a usable draft. Recorded results are still available.")
@@ -374,8 +402,8 @@ def prepare_shutdown_findings(handover_doctype: str, project: str, period_start:
             warnings.append(f"Astra only received {AI_LIMIT} prioritised records; recorded results cover the larger sample.")
     return {
         "fields": fields, "model": model, "warnings": warnings, "ai_draft": ai_draft,
-        "observations": metrics if include_results else [],
+        "observations": metrics if include_results and can_apply else [], "can_apply": can_apply,
         "sources": [{key: value for key, value in source.items() if key != "details"} for source in sources],
         "scope": {"project": project_doc.name, "period_start": str(start), "period_end": str(end),
-                  "timezone": handover.get_system_timezone(), "coverage": "received time"},
+                  "timezone": timezone, "coverage": "received time"},
     }

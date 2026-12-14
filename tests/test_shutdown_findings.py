@@ -140,7 +140,7 @@ class TestShutdownFindings(unittest.TestCase):
         self.assertNotIn("upcoming_shift_focus", reply["fields"])
 
     def test_provider_packet_restricts_data_and_rejects_nonexistent_source(self):
-        sources, _metrics = self.api._collect(
+        sources, _metrics, _incomplete = self.api._collect(
             self.project, datetime(2026, 12, 14), datetime(2026, 12, 15),
             ["Critical Control Verification"], [],
         )
@@ -179,7 +179,37 @@ class TestShutdownFindings(unittest.TestCase):
         ]
         self.denied_records.add("HAZ-2")
         reply = self.prepare()
-        self.assertIn("Damaged gate latch [S1]", reply["fields"]["shift_findings"])
+        self.assertFalse(reply["can_apply"])
+        self.assertEqual(reply["fields"], {})
         self.assertEqual(len(reply["sources"]), 1)
+        self.records = [self.records[0]]
+        readable = self.prepare()
+        self.assertIn("Damaged gate latch [S1]", readable["fields"]["shift_findings"])
         self.assertNotIn("Do not reveal", str(reply))
         self.assertTrue(any("document level" in warning for warning in reply["warnings"]))
+
+    def test_cap_can_hide_an_earlier_stop_work_so_refuses_to_apply_or_score(self):
+        self.records = [
+            Record(name=f"CCV-{number}", creation="2026-12-14 18:00:00", ccv_selected="Confined Space",
+                   safety_category="Good Controls", cs_yes="Yes")
+            for number in range(120)
+        ] + [
+            Record(name="CCV-earlier", creation="2026-12-14 17:00:00", ccv_selected="Confined Space",
+                   safety_category="Stop Work - Reset Required", cs_no="No"),
+        ]
+        response = self.prepare(use_astra=False)
+        self.assertEqual(len(response["sources"]), 120)
+        self.assertFalse(response["can_apply"])
+        self.assertEqual(response["observations"], [])
+        self.assertEqual(response["fields"], {})
+        self.assertTrue(any("Shorten the period" in warning for warning in response["warnings"]))
+        self.generate.assert_not_called()
+
+    def test_saved_narrative_keeps_received_time_scope_and_excludes_provider_warning(self):
+        self.settings["shutdown_astra_enabled"] = 1
+        self.generate.side_effect = RuntimeError("provider unusable")
+        reply = self.prepare(use_astra=True)
+        for name in ("shift_findings", "ccv_snapshot", "upcoming_shift_focus"):
+            self.assertIn("2026-12-14 16:30:00 to before 2026-12-15 04:30:00 (Australia/Perth)", reply["fields"][name])
+            self.assertIn("not a measure of shift-wide compliance", reply["fields"][name])
+            self.assertNotIn("Astra could not", reply["fields"][name])

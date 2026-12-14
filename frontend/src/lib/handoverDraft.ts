@@ -9,6 +9,7 @@ export type HandoverDraft = {
   scope: { project: string; period_start: string; period_end: string; coverage: string; timezone: string }
   model: string
   ai_draft?: string
+  can_apply?: boolean
 }
 export const handoverNarrativeFields = new Set([
   'incident_information', 'shift_focus', 'raised_at_meetings', 'shift_findings',

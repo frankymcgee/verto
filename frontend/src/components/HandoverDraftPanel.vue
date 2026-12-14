@@ -21,7 +21,7 @@ const notice = ref('')
 const shutdown = ref({ enabled: false, astra: false })
 const useAstra = ref(false)
 let optionRequest = 0
-const hasText = computed(() => draft.value && (
+const hasText = computed(() => draft.value && draft.value.can_apply !== false && (
   Object.values(draft.value.fields).some(value => value.trim()) || Boolean(draft.value.ai_draft && props.fieldLabels.shift_findings)
 ))
 let request = 0
@@ -73,7 +73,7 @@ async function prepare(mode: 'existing' | 'shutdown' = 'existing') {
   } finally { if (alive) { preparing.value = false; emit('busy', false) } }
 }
 function apply() {
-  if (!draft.value || props.disabled || preparing.value) return
+  if (!draft.value || draft.value.can_apply === false || props.disabled || preparing.value) return
   const prepared = draft.value
   const fields = { ...prepared.fields }
   if (prepared.ai_draft && props.fieldLabels.shift_findings) {
@@ -106,7 +106,8 @@ function apply() {
     <p v-if="notice" role="status" class="text-sm text-ink-gray-7">{{ notice }}</p>
     <div v-if="draft" class="space-y-3">
       <p class="text-xs text-ink-gray-6">{{ draft.sources.length }} sources · {{ draft.scope.period_start }} to {{ draft.scope.period_end }} · {{ draft.scope.timezone }}</p>
-      <details v-if="draft.warnings.length" class="rounded border border-outline-gray-2 p-2 text-sm text-ink-gray-7">
+      <p v-if="draft.can_apply === false" role="status" class="text-sm text-ink-gray-7">Review only. No shift summary can be applied with this coverage.</p>
+      <details v-if="draft.warnings.length" :open="draft.can_apply === false" class="rounded border border-outline-gray-2 p-2 text-sm text-ink-gray-7">
         <summary class="cursor-pointer">{{ draft.warnings.length }} notes about source coverage</summary>
         <ul class="mt-2 list-disc space-y-1 pl-5"><li v-for="warning in draft.warnings" :key="warning">{{ warning }}</li></ul>
       </details>

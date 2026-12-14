@@ -111,7 +111,10 @@ describe('optional shutdown shift findings', () => {
 
   it('requests Astra only when selected and applies suggested text only on explicit action', async () => {
     mocks.api.mockResolvedValueOnce({ message: { enabled: true, astra: true } })
-    mocks.api.mockResolvedValueOnce({ message: { ...suggestion(), ai_draft: 'Draft finding [S1]' } })
+    const scope = 'Readable forms received during the selected period; not the observation time.'
+    mocks.api.mockResolvedValueOnce({ message: {
+      ...suggestion(), fields: { shift_findings: scope }, ai_draft: 'Draft finding [S1]', can_apply: true,
+    } })
     wrapper = mount(HandoverDraftPanel, { props: { ...props(), handoverDoctype: 'Lead Safety Handover' }, attachTo: document.body })
     await flushPromises()
     wrapper.findComponent(Checkbox).vm.$emit('update:modelValue', true)
@@ -124,6 +127,21 @@ describe('optional shutdown shift findings', () => {
     expect(wrapper.emitted('apply')).toBeUndefined()
     await click('Use draft in row')
     expect(wrapper.emitted('apply')[0][0].fields.shift_findings).toContain('Draft finding [S1]')
+    expect(wrapper.emitted('apply')[0][0].fields.shift_findings).toContain(scope)
     expect(mocks.api).toHaveBeenCalledTimes(2)
+  })
+
+  it('blocks apply and opens the reason when source coverage is incomplete', async () => {
+    mocks.api.mockResolvedValueOnce({ message: { enabled: true, astra: false } })
+    mocks.api.mockResolvedValueOnce({ message: {
+      ...suggestion(), can_apply: false, warnings: ['Coverage is incomplete. Shorten the period and retry.'],
+    } })
+    wrapper = mount(HandoverDraftPanel, { props: { ...props(), handoverDoctype: 'Lead Safety Handover' }, attachTo: document.body })
+    await flushPromises()
+    await click('Review shift findings')
+    expect(wrapper.text()).toContain('Review only')
+    expect(wrapper.get('details[open]').text()).toContain('Shorten the period')
+    expect(wrapper.text()).not.toContain('Use draft in row')
+    expect(wrapper.emitted('apply')).toBeUndefined()
   })
 })

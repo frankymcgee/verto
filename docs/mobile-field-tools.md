@@ -44,8 +44,11 @@ In an unsigned **Lead Safety Handover** row, choose a reporting window and click
 project, selected by the time they were received (document creation), **not**
 when the observations took place. Offline sync can move a record into a later
 received window. Results are capped at the latest 120 readable records per
-selected form with a warning when capped; they are not a sitewide compliance
-measure or proof of the absence of risk. Source notes appear in the linked
+selected form. A capped or otherwise incomplete scope is review-only: no
+percentage, Astra synthesis or summary can be applied. Shorten the period or
+resolve the source/access issue before retrying. Applied findings, observed
+results and watchlists retain the received-time range and coverage wording,
+and they are not a sitewide compliance measure or proof of the absence of risk. Source notes appear in the linked
 preview. Matching area and improvement category on two or more records can
 suggest areas to re-verify if relevant work continues; this does not predict
 incidents or identify an actual scheduled job.
