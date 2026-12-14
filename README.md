@@ -91,7 +91,8 @@ compatibility target.
 
 ### Safety, handovers and PERI
 
-- Field Interactions, CCVs, safety/lead safety handovers, safety performance and
+- Field Interactions and CCVs score applicable recorded answers only, excluding N/A.
+- Safety/lead safety handovers, safety performance and
   post-shutdown SWOT reporting focused on improvements and follow-up actions.
 - Hazard Identification, Personal Fatigue Assessment and Safety Identification
   Rectification default to access by their creator and the existing named reviewer

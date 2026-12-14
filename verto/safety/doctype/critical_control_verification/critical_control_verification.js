@@ -121,29 +121,5 @@ frappe.ui.form.on('Critical Control Verification', {
                 }
             });
         }
-    },
-    validate: function(frm) {
-        let total_rating = 0;
-        let count = 0;
-        $.each(frm.fields_dict, function(fieldname, field) {// Iterate through all fields in the form
-            if (fieldname.includes('safety_category') || fieldname.includes('improvement_required') || field.df.fieldtype !== "Select") { // Skip fields containing 'safety_category' or 'improvement_required' and non-Select fields
-                return;  // Skip this iteration
-            }
-            let field_value = frm.doc[fieldname];
-            if (!field_value) return; // Disregard the field if field_value is blank
-            let rating_map = {// Assign values based on the selected option
-                'Yes': 1,
-                'Yes (fixed on the spot)': 0.75,
-                'No': 0,
-                'N/A': 1
-            };
-            if (rating_map.hasOwnProperty(field_value)) {
-                total_rating += rating_map[field_value];
-                count++;
-            }
-        });
-        
-        let average_percentage = count ? (total_rating / count) * 100 : 0; // Calculate the average rating and set the compliance percentage
-        frm.set_value('compliance_percentage', average_percentage); // Set the Compliance Percentage
     }
 });

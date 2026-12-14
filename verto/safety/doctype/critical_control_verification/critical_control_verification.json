@@ -141,6 +141,7 @@
   "comments",
   "signature",
   "compliance_percentage",
+  "compliance_answer_count",
   "section_break_feay",
   "lat",
   "long"
@@ -956,6 +957,13 @@
    "in_list_view": 1,
    "label": "Compliance Percentage",
    "precision": "2"
+  },
+  {
+   "fieldname": "compliance_answer_count",
+   "fieldtype": "Int",
+   "hidden": 1,
+   "label": "Applicable Answers Scored",
+   "read_only": 1
   },
   {
    "fieldname": "scope_or_wo",

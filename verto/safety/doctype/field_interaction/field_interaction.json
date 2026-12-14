@@ -147,6 +147,7 @@
   "improvement_required",
   "fl_comments",
   "compliance_percentage",
+  "compliance_answer_count",
   "photo"
  ],
  "fields": [
@@ -272,6 +273,13 @@
    "in_list_view": 1,
    "label": "Compliance Percentage",
    "precision": "2"
+  },
+  {
+   "fieldname": "compliance_answer_count",
+   "fieldtype": "Int",
+   "hidden": 1,
+   "label": "Applicable Answers Scored",
+   "read_only": 1
   },
   {
    "description": "Select the relevant categories and sub-categories",
