@@ -1,13 +1,14 @@
 import { escapeText, escapeAttribute } from 'entities'
 import { toDeskUrl } from './deskRoute'
 
-export type HandoverSource = { id: string; doctype: string; name: string; recorded_at: string; time_basis: string; url: string }
+export type HandoverSource = { id: string; doctype: string; name: string; recorded_at: string; time_basis: string; url: string; notes?: string[] }
 export type HandoverDraft = {
   fields: Record<string, string>
   sources: HandoverSource[]
   warnings: string[]
   scope: { project: string; period_start: string; period_end: string; coverage: string; timezone: string }
   model: string
+  ai_draft?: string
 }
 export const handoverNarrativeFields = new Set([
   'incident_information', 'shift_focus', 'raised_at_meetings', 'shift_findings',

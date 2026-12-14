@@ -33,6 +33,14 @@
   "peri_bot_name",
   "peri_bot_user",
   "peri_bot_image",
+  "shutdown_findings_section",
+  "shutdown_findings_enabled",
+  "shutdown_field_interactions",
+  "shutdown_ccvs",
+  "shutdown_rectifications",
+  "shutdown_control_results",
+  "shutdown_watchlist",
+  "shutdown_astra_enabled",
   "section_break_rtpg",
   "core_mobile_forms",
   "column_break_ufwo",
@@ -116,6 +124,61 @@
   "ai_photo_analysis_api_key"
  ],
  "fields": [
+  {
+   "fieldname": "shutdown_findings_section",
+   "fieldtype": "Section Break",
+   "label": "Shutdown Findings"
+  },
+  {
+   "default": "0",
+   "description": "Review actual forms received in a shift window, not percentage of work completed.",
+   "fieldname": "shutdown_findings_enabled",
+   "fieldtype": "Check",
+   "label": "Enable Shutdown Findings in Lead Safety Handover"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.shutdown_findings_enabled",
+   "fieldname": "shutdown_field_interactions",
+   "fieldtype": "Check",
+   "label": "Include Field Interactions"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.shutdown_findings_enabled",
+   "fieldname": "shutdown_ccvs",
+   "fieldtype": "Check",
+   "label": "Include Critical Control Verifications"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.shutdown_findings_enabled",
+   "fieldname": "shutdown_rectifications",
+   "fieldtype": "Check",
+   "label": "Include Safety Identification and Rectification"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.shutdown_findings_enabled",
+   "fieldname": "shutdown_control_results",
+   "fieldtype": "Check",
+   "label": "Show observed control results"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.shutdown_findings_enabled",
+   "fieldname": "shutdown_watchlist",
+   "fieldtype": "Check",
+   "label": "Show a repeated findings watchlist"
+  },
+  {
+   "default": "0",
+   "description": "Sends limited structured findings through the configured PERI OpenAI provider. Worker names, notes and files are not sent.",
+   "depends_on": "eval:doc.shutdown_findings_enabled",
+   "fieldname": "shutdown_astra_enabled",
+   "fieldtype": "Check",
+   "label": "Allow optional GPT-6.3 Astra synthesis"
+  },
   {
    "description": "Example: Your organisation",
    "fieldname": "app_name",

@@ -96,6 +96,7 @@ compatibility target.
 - Hazard Identification, Personal Fatigue Assessment and Safety Identification
   Rectification default to access by their creator and the existing named reviewer
   roles. Existing site-specific permission overrides remain site-owned.
+- Opt-in shutdown shift findings and observed control results, with optional Astra synthesis.
 - PERI draft handover rows from a selected reporting window with readable source
   links and explicit application before saving; signatures and ratings remain manual.
 - Photo analysis with form context and failure/uncertainty notifications.

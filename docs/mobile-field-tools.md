@@ -32,6 +32,39 @@ field, recognised source IDs become links to the original records. Dates and
 source links remain available for checking. Signed rows do not offer this helper;
 start a new unsigned handover row for the next shift.
 
+## Optional shutdown shift findings
+
+In **Verto Mobile Settings → Shutdown Findings**, enable the section and choose
+any of Field Interaction, Critical Control Verification (CCV) and Safety
+Identification Rectification. Enable observed control results or a repeated
+findings watchlist separately. All settings are off by default.
+
+In an unsigned **Lead Safety Handover** row, choose a reporting window and click
+**Review shift findings**. It includes readable records linked to the exact
+project, selected by the time they were received (document creation), **not**
+when the observations took place. Offline sync can move a record into a later
+received window. Results are capped at the latest 120 readable records per
+selected form with a warning when capped; they are not a sitewide compliance
+measure or proof of the absence of risk. Source notes appear in the linked
+preview. Matching area and improvement category on two or more records can
+suggest areas to re-verify if relevant work continues; this does not predict
+incidents or identify an actual scheduled job.
+
+The applicable denominator includes in-place, fixed-on-the-spot and No responses.
+N/A, blanks and unrecognised values are separate. Zero applicable answers gives
+no percentage. CCVs use only the selected risk category. The calculation does
+not overwrite existing form scores.
+
+If separately enabled, the advisor can choose **Draft an optional synthesis with
+GPT-6.3 Astra** on that preview. This requires a configured OpenAI PERI bot and
+API project access to `gpt-6.3-astra`. Only capped structured outcomes and
+anonymous source references go to the Responses API; worker names, record IDs,
+project and area names, notes and attachments are not included. Model output is
+a suggestion; if unavailable, recorded results still show. The existing draft
+and normal save flows are unchanged. This version does not schedule alerts,
+dispatch briefs, authorise work or write any record without the advisor's normal
+review, apply, and save steps.
+
 ## Upload queue
 
 Use **Upload queue** from the profile menu. Pending items show:

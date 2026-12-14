@@ -33,7 +33,7 @@
 | Mobile form saves | `frontend/src/pages/NewDocument.vue`, `EditDocument.vue`, `components/mobile-fields/`: schema visibility, ratings/time controls, row + parent persistence and daily hours confirmation |
 | Offline sync | `frontend/src/pwa/`, `frontend/src/verto-sw.ts`, `verto/api/mobile/offline.py`: durable queue, document receipts, attachment retries/progress and reconnection safety |
 | Shared photo markup | `frontend/src/components/PhotoAnnotationEditor.vue`, `frontend/src/lib/photoAnnotation.ts`: shared with investigations; preserve original evidence |
-| Handover assistance | `frontend/src/components/HandoverDraftPanel.vue`, `verto/api/mobile/handover_draft.py`: selected shift window, readable sources and explicitly applied draft rows |
+| Handover assistance | `frontend/src/components/HandoverDraftPanel.vue`, `verto/api/mobile/handover_draft.py`: selected shift window, readable sources, opt-in shutdown findings and explicitly applied draft rows |
 | Timesheets | `verto/verto/doctype/daily_timesheet/`, `verto/api/internal_timesheet_approval.py`, `verto/api/timesheet_exceptions.py`, `verto/api/mobile/timesheet_*.py`: processing, validation, queue, reminders and limits |
 | Internal review / client signing | `verto/verto/page/internal_timesheet_approval/`, `verto/api/timesheet_approval.py`, `verto/api/timesheet_signing.py`: separate internal and client approvals, rejection and audit |
 | Planner | `planner/`, `verto/api/planner*.py`: rosters, allocations, leave, staffing, task groups, project statuses, annual asset allocations and collaboration |
