@@ -141,6 +141,8 @@
   "comments",
   "signature",
   "compliance_percentage",
+  "compliance_answer_count",
+  "observed_score_label",
   "section_break_feay",
   "lat",
   "long"
@@ -953,9 +955,22 @@
    "fieldname": "compliance_percentage",
    "fieldtype": "Percent",
    "hidden": 1,
-   "in_list_view": 1,
    "label": "Compliance Percentage",
    "precision": "2"
+  },
+  {
+   "fieldname": "compliance_answer_count",
+   "fieldtype": "Int",
+   "hidden": 1,
+   "label": "Applicable Answers Scored",
+   "read_only": 1
+  },
+  {
+   "fieldname": "observed_score_label",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Observed Score",
+   "read_only": 1
   },
   {
    "fieldname": "scope_or_wo",

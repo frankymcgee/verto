@@ -42,6 +42,7 @@ echo '::group::Verify whiteboard pages and access controls'
 node --test apps/verto/tests/whiteboard-pages.test.mjs
 bench --site test_site set-config allow_tests true
 bench --site test_site run-tests --app verto --module verto.api.test_whiteboard --skip-before-tests
+bench --site test_site run-tests --app verto --module verto.safety.test_observation_scoring --skip-before-tests
 )
 echo '::endgroup::'
 
