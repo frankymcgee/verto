@@ -4,15 +4,9 @@
 import frappe
 from frappe.model.document import Document
 
+from verto.safety.observation_scoring import set_observation_score
 from verto.safety.work_order_task import apply_work_order_task
 
-
-RATING_MAP = {
-    "Yes": 1,
-    "Yes (fixed on the spot)": 0.75,
-    "No": 0,
-    "N/A": 1,
-}
 
 COMPLIANCE_SKIP_FIELDNAME_PARTS = [
     "safety_category",
@@ -52,11 +46,12 @@ class FieldInteraction(Document):
                 warnings.append(warning)
 
         if self.is_compliance_trigger_field(changed_fieldname):
-            before = self.get("compliance_percentage")
             self.set_compliance_percentage()
-
-            if self.get("compliance_percentage") != before:
-                updates["compliance_percentage"] = self.get("compliance_percentage")
+            updates.update(
+                compliance_percentage=self.get("compliance_percentage"),
+                compliance_answer_count=self.get("compliance_answer_count"),
+                observed_score_label=self.get("observed_score_label"),
+            )
 
         return {
             "values": updates,
@@ -113,27 +108,7 @@ class FieldInteraction(Document):
         if not self.meta.has_field("compliance_percentage"):
             return
 
-        total_rating = 0
-        count = 0
-
-        for df in self.meta.fields:
-            fieldname = df.fieldname
-
-            if not fieldname:
-                continue
-
-            if not self.is_compliance_select_field(df):
-                continue
-
-            field_value = self.get(fieldname)
-
-            if not field_value:
-                continue
-
-            if field_value in RATING_MAP:
-                total_rating += RATING_MAP[field_value]
-                count += 1
-
-        average_percentage = (total_rating / count) * 100 if count else 0
-
-        self.set("compliance_percentage", round(average_percentage, 2))
+        set_observation_score(
+            self,
+            (df.fieldname for df in self.meta.fields if df.fieldname and self.is_compliance_select_field(df)),
+        )
